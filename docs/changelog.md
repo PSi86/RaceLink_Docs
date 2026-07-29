@@ -77,6 +77,73 @@ builds the LoRa-only `OPC_RF_CONFIG` / `OPC_GET_RF_CONFIG` now reject with
 `ACK_BAD_TYPE` instead of persisting a meaningless PHY config and
 rebooting (the host's `EthernetTransport` never sends them).
 
+## 2026-07-29 — Initial-flashing guide for the release binaries
+
+The docs covered building firmware from source and updating it over the
+air, but never the step in between: getting a published `.bin` onto a
+factory-fresh dongle or node. Both firmware repositories publish
+pre-built binaries, so that gap is now closed.
+
+### Added
+- **[Flashing firmware from a release](flashing.md)** — new User-Guide
+  page covering the whole commissioning path on **Windows and Linux**:
+  the per-repository release-asset tables (which `<env>` belongs to
+  which board, `DEV_TYPE`, `WLED_RELEASE_NAME`), checksum verification,
+  USB-bridge drivers and COM-port / `dialout` setup, `esptool`
+  installation, download-mode entry, the application-only flash at
+  `0x10000`, the four-file full flash for a blank chip, `merge-bin` for
+  a single factory image, the browser flashers
+  (esptool-js, ESP Launchpad DIY), the stock-WLED bootstrap path for
+  blank nodes, first-boot checks, erase / recovery, and a
+  symptom-driven troubleshooting list.
+- **Per-asset flash-layout table.** For each of the eight published
+  assets: SoC, bootloader offset, app offset, app-partition size and
+  which partition table the build pins. The app offset is `0x10000` for
+  every asset, so the normal flash is a single decision-free command;
+  the bootloader offset is the only per-SoC value (`0x0` on ESP32-S3 /
+  C3, **`0x1000` on ESP32-S2**) and the full-flash route ships one
+  ready-made command block per SoC instead of leaving the derivation to
+  the reader.
+- **Glossary entries** for [application image](glossary.md#application-image),
+  [factory image](glossary.md#factory-image) and
+  [download mode](glossary.md#download-mode).
+- **Troubleshooting index** gained a *Flashing / commissioning*
+  section — see [`troubleshooting.md`](troubleshooting.md).
+
+### Changed
+- The gateway and WLED **operator-setup** pages and the **Firmware
+  Update (OTA)** page now point at the flashing guide for the first
+  flash instead of at the build-from-source READMEs. The WLED README
+  leads with "you may not need to build at all".
+- **Regional note sharpened.** The published binaries are EU-868
+  builds; there is no runtime way to change the radio band, so non-EU
+  deployments must build from source. Called out in
+  [`RaceLink_Gateway/operator-setup.md`](RaceLink_Gateway/operator-setup.md)
+  §"Radio defaults" and in the flashing guide.
+
+### Documented (no code change)
+- **The release `.bin` files are application images, not factory
+  images.** Both workflows publish PlatformIO's `firmware.bin`; the
+  second-stage bootloader and partition table are not part of a
+  release. Consequence: an application-only write at `0x10000` works on
+  a board that already carries a compatible bootloader (retail dev
+  board, or anything that previously ran an Arduino / WLED build), but a
+  bare module on a custom PCB needs the full four-file flash. Both
+  routes are spelled out in the new guide.
+- **All six node profiles pin the 4 MB WLED partition table**
+  (`board_build.partitions = ${esp32.default_partitions}` →
+  `WLED_ESP32_4MB_1MB_FS.csv`, `app0` 1536 KiB), including the ESP32-S3
+  ones — which thereby override WLED's own 8 MB S3 default. The gateway
+  pins nothing and lands on Arduino's `default_8MB.csv` (`app0`
+  3264 KiB) via the `esp32-s3-devkitc-1` board definition.
+- **`--flash-mode` / `--flash-freq` / `--flash-size` are never needed**
+  for flashing a release asset — all three default to `keep`, so the
+  compiled bootloader's own header values survive.
+- **Converting a stock-WLED node to RaceLink firmware over the air**
+  requires WLED's *Ignore firmware validation* checkbox, because the
+  release-name gate always reports a mismatch. Gate detail:
+  [`reference/wled-ota-gates.md`](reference/wled-ota-gates.md).
+
 ## 2026-06-03 — Startblock group streaming + multi-gateway discovery/IDENTIFY routing + Heltec Wireless Paper
 
 Three threads landed together: the starting-block scene action now

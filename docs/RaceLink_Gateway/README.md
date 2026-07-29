@@ -136,6 +136,11 @@ pio run -e WirelessStickV3-ESP32S3
 
 Flash the firmware to the target board using PlatformIO or your preferred upload workflow.
 
+If you do not want to build at all, the releases page publishes
+pre-built binaries for both gateway environments — see
+[Flashing firmware from a release](../flashing.md) for the
+`esptool` / web-flasher procedure on Windows and Linux.
+
 ### 5. Connect it to the host
 
 After flashing, connect the gateway to the machine running **RaceLink_Host** via USB.

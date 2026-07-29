@@ -1,11 +1,13 @@
 # WLED Node Operator Setup
 
 How to identify, pair, configure and recover a flashed RaceLink WLED
-node. For build-from-source instructions see [`README.md`](README.md).
+node. To put firmware on a node in the first place see
+[Flashing firmware from a release](../flashing.md); for
+build-from-source instructions see [`README.md`](README.md).
 
 > **Audience.** Operators who have one or more flashed RaceLink WLED
 > nodes and want to use them on a race. If you need to flash a node,
-> start with [`README.md`](README.md).
+> start with [Flashing firmware from a release](../flashing.md).
 
 ## Identifying a node
 
@@ -444,6 +446,11 @@ To erase the entire WLED filesystem (presets, segments, settings),
 flash the node with `pio run -t uploadfs` or the equivalent
 PlatformIO action. This is destructive — use only when re-purposing
 a node.
+
+For the full-chip erase (`esptool erase-flash`) and the recovery flash
+that has to follow it, see
+[Flashing firmware from a release](../flashing.md) §"Erasing and
+recovery".
 
 ## Battery-powered nodes
 

@@ -156,6 +156,7 @@ nav:
       - Multi-Network operator guide: RaceLink_Host/multi-network.md
       - Ethernet networks (Draft): RaceLink_Host/ethernet-networks.md
       - Standalone install (Windows + Linux): RaceLink_Host/standalone-install.md
+      - Flash firmware from a release: flashing.md
       - Gateway operator setup: RaceLink_Gateway/operator-setup.md
       - WLED node operator setup: RaceLink_WLED/operator-setup.md
       - WLED master pairing & MAC filter: RaceLink_WLED/master-pairing.md

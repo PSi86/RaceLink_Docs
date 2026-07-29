@@ -6,7 +6,10 @@ hood, so they share a dialog layout and the same failure modes.
 
 > **Audience.** Operators updating node firmware or WLED preset slots.
 > For the OTA gate matrix (developer view) see [WLED OTA gate
-> matrix](../reference/wled-ota-gates.md).
+> matrix](../reference/wled-ota-gates.md). OTA presupposes a node that
+> already runs RaceLink firmware — for the **first** flash of a new
+> device (and for the gateway, which has no OTA path) see
+> [Flashing firmware from a release](../flashing.md).
 
 ---
 

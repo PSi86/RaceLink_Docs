@@ -48,15 +48,18 @@ section by section.
    [firmware updates](RaceLink_Host/firmware-updates.md),
    [RL presets](RaceLink_Host/rl-presets.md) and
    [scene authoring](RaceLink_Host/scene-authoring.md).
-3. [`RaceLink_Gateway/operator-setup.md`](RaceLink_Gateway/operator-setup.md) — connect the USB
+3. [`flashing.md`](flashing.md) — put firmware on a brand-new
+   gateway dongle or WLED node from the published release binaries
+   (`esptool` and web flashers, Windows + Linux).
+4. [`RaceLink_Gateway/operator-setup.md`](RaceLink_Gateway/operator-setup.md) — connect the USB
    gateway, identify it on the host, OLED indicators.
-4. [`RaceLink_WLED/operator-setup.md`](RaceLink_WLED/operator-setup.md) — pair a node, factory
+5. [`RaceLink_WLED/operator-setup.md`](RaceLink_WLED/operator-setup.md) — pair a node, factory
    reset, default Wi-Fi AP and OTA password.
-5. [`RaceLink_WLED/README.md`](RaceLink_WLED/README.md) — pick the right build profile
+6. [`RaceLink_WLED/README.md`](RaceLink_WLED/README.md) — pick the right build profile
    for your hardware.
-6. [`RaceLink_RH_Plugin/operator-setup.md`](RaceLink_RH_Plugin/operator-setup.md) — operator view
+7. [`RaceLink_RH_Plugin/operator-setup.md`](RaceLink_RH_Plugin/operator-setup.md) — operator view
    inside RotorHazard if you run the plugin.
-7. [`troubleshooting.md`](troubleshooting.md) — single index of
+8. [`troubleshooting.md`](troubleshooting.md) — single index of
    common problems and where to find them.
 
 ### Contributors (code changes or extensions)

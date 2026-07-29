@@ -113,6 +113,14 @@ Two of the profiles are special variants:
 
 ## Requirements
 
+> **You may not need to build at all.** Every shipping profile below is
+> published as a pre-built binary on the releases page. If you only want
+> to commission hardware, go straight to
+> [Flashing firmware from a release](../flashing.md) — it covers
+> `esptool` and browser-based flashers on Windows and Linux. Build from
+> source when you need a non-EU radio frequency, custom hardware, or
+> firmware changes.
+
 Before building, make sure you have:
 
 - a local checkout of the official **WLED** repository

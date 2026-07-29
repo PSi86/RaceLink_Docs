@@ -1,11 +1,13 @@
 # Gateway Operator Setup
 
-How to connect, identify and operate a flashed RaceLink Gateway. For
-firmware build / flash instructions see [`README.md`](README.md).
+How to connect, identify and operate a flashed RaceLink Gateway. To put
+firmware on a dongle in the first place see
+[Flashing firmware from a release](../flashing.md); to build it from
+source see [`README.md`](README.md).
 
 > **Audience.** Operators who already have a flashed gateway and want
 > to use it. If you need to flash one first, start with
-> [`README.md`](README.md).
+> [Flashing firmware from a release](../flashing.md).
 
 ## What you need
 
@@ -71,7 +73,10 @@ These values must match the WLED nodes' build profile; see
 > ISM band. Operators outside the EU must adjust the frequency in
 > the gateway's `platformio.ini` and re-flash; the WLED nodes
 > need a matching change in their build profile. There is no
-> runtime way to change the radio band.
+> runtime way to change the radio band — and the pre-built release
+> binaries are EU-868 builds, so a non-EU deployment has to build
+> from source (see
+> [Flashing firmware from a release](../flashing.md)).
 
 ## Pairing nodes to a gateway
 
