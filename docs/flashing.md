@@ -24,24 +24,64 @@ releases page. Nothing has to be compiled to commission a device.
 * Gateway — <https://github.com/PSi86/RaceLink_Gateway/releases>
 * WLED nodes — <https://github.com/PSi86/RaceLink_WLED/releases>
 
+Since gateway **v0.1.6** and RaceLink_WLED **v0.1.8** each release ships
+five files per build environment, not one. Which you need depends on the
+route; the [route table](#which-route-do-i-need) decides for you.
+
+| Suffix | Offset | What it is |
+|---|---|---|
+| `-app.bin` | `0x10000` | The application alone. What OTA and the host's firmware dialog take. |
+| `-factory-usb-serial-only.bin` | `0x0` | Bootloader, partition table, OTA selector and application in one image. Commissions a blank chip in a single write. |
+| `-bootloader.bin` | `0x0` or `0x1000`, per SoC | Second-stage bootloader. |
+| `-partitions.bin` | `0x8000` | Partition table. |
+| `-boot_app0.bin` | `0xe000` | OTA selector. |
+
+Plus, once per release, a `-sha256.txt` covering every file and a
+`-assets.json` index that names each file's kind, flash offset, size and
+digest — that is what the [web flasher](#the-web-flasher-fwracelinkdev)
+reads, so it never has to interpret a filename.
+
+!!! danger "`-factory-usb-serial-only` means exactly that"
+    The factory image is written over USB serial, at offset `0x0`, and
+    **never** through an OTA path. Uploaded to WLED's `/update` page or
+    picked in the host's OTA dialog it is normally rejected — but with
+    *Ignore firmware validation* ticked it lands in the inactive OTA
+    slot and bricks the device until someone re-flashes over serial.
+
+    It also rewrites the partition table, so the filesystem is reformatted
+    on the next boot: WLED presets, `cfg.json`, the master binding and the
+    group id are gone and the node returns as unconfigured. It commissions
+    hardware. It is not an update.
+
 ### Gateway
 
-| Asset | Target hardware |
+| `<env>` | Target hardware |
 |---|---|
-| `RaceLink_Gateway-<ver>-WirelessStickV3-ESP32S3.bin` | Heltec Wireless Stick V3 — ESP32-S3 + SX1262, 0.49″ 64×32 OLED |
-| `RaceLink_Gateway-<ver>-HeltecWiFiLoRa32V4-ESP32S3.bin` | Heltec WiFi LoRa 32 V4 — ESP32-S3 + SX1262, 0.96″ 128×64 OLED |
-| `RaceLink_Gateway-<ver>-sha256.txt` | SHA-256 of every `.bin` in the release |
+| `WirelessStickV3-ESP32S3` | Heltec Wireless Stick V3 — ESP32-S3 + SX1262, 0.49″ 64×32 OLED |
+| `HeltecWiFiLoRa32V4-ESP32S3` | Heltec WiFi LoRa 32 V4 — ESP32-S3 + SX1262, 0.96″ 128×64 OLED |
 
-Both builds are `DEV_TYPE=1` (`RaceLink_Gateway_v4`) and differ only in
-OLED panel geometry. Flashing the wrong one of the two gives you a
-working gateway with a garbled display — annoying, not fatal.
+So the application image for the first board is
+`RaceLink_Gateway-0.1.6-WirelessStickV3-ESP32S3-TYPE1-app.bin`.
+
+Both builds are `DEV_TYPE=1` (`RaceLink_Gateway_v4`) — hence the `TYPE1`
+in the name — and differ only in OLED panel geometry. Flashing the wrong
+one of the two gives you a working gateway with a garbled display —
+annoying, not fatal.
+
+!!! warning "Gateway factory images need ≥ 8 MB of flash"
+    The gateway pins the Arduino 8 MB partition table, which a 4 MB
+    ESP32-S3 module cannot hold. Both supported boards have 8 MB.
 
 ### WLED nodes
 
-Node assets are named
-`RaceLink_WLED-<ver>-<env>-<wled-ref>.bin`, where `<env>` is the build
-profile and `<wled-ref>` records which upstream WLED release the
-usermod was compiled against.
+Node assets carry two versions, because they are two projects:
+`RaceLink_WLED-<ver>-<env>-TYPE<n>-wled_<ref>-…`, where `<ver>` is the
+RaceLink release, `<n>` the device type and `<ref>` the upstream WLED
+release the usermod was compiled against. For example
+`RaceLink_WLED-0.1.8-RaceLink_Node_v4_s3_llcc68-TYPE12-wled_v16.0.0-app.bin`.
+
+The three pre-application files carry neither type nor WLED version —
+they are build products of the environment, not firmware identity.
 
 | `<env>` | SoC | Transport | `DEV_TYPE` | `WLED_RELEASE_NAME` |
 |---|---|---|---|---|
@@ -52,8 +92,6 @@ usermod was compiled against.
 | `RaceLink_Node_v5_s3_eth` | ESP32-S3 | W5500 Ethernet — **no radio** | 13 | `RaceLink_Node_V5_TYPE_13` |
 | `RaceLink_Node_v6_s3_heltec_wpaper` | ESP32-S3 (Heltec Wireless Paper) | SX1262 | 51 | `RaceLink_Node_V6_HeltecWPaper_TYPE_51` |
 
-Plus one `RaceLink_WLED-<ver>-sha256.txt` covering every asset.
-
 !!! warning "Picking the wrong `<env>` is the one mistake that hurts"
     The SoC families are not interchangeable. An ESP32-S3 image on an
     ESP32-C3 does not boot, and the radio pin map, LED pin map and
@@ -63,38 +101,47 @@ Plus one `RaceLink_WLED-<ver>-sha256.txt` covering every asset.
     [`RaceLink_WLED/README.md`](RaceLink_WLED/README.md)
     §"Supported hardware profiles".
 
-!!! warning "The published binaries are EU 868 MHz builds"
-    Every shipped profile is compiled with `RACELINK_FREQ_HZ=867700000`
+!!! warning "The published binaries start on 867.7 MHz — but the frequency is configurable"
+    Every shipped profile compiles in `RACELINK_FREQ_HZ=867700000`
     (see [`RaceLink_Gateway/operator-setup.md`](RaceLink_Gateway/operator-setup.md)
-    §"Radio defaults"). There is **no runtime way to change the radio
-    band**. Operators outside the EU 868 band must build gateway and
-    node firmware from source with a compliant frequency — the release
-    binaries are not usable for them. Region background is in
-    [`reference/channels.md`](reference/channels.md).
+    §"Radio defaults"), so a freshly flashed device comes up on the EU
+    default. That is a *default*, not a limit: the firmware accepts any
+    frequency from **863 to 928 MHz** at runtime, which covers EU868 and
+    US915 alike, and stores it in NVS. Operators outside the EU do not
+    need to build from source. Three ways to set it:
 
-### What is *inside* those `.bin` files
+    * **At flash time** — the [web flasher](#the-web-flasher-fwracelinkdev)
+      writes the channel into the image it flashes, so the device is
+      never on the wrong frequency, not even for one boot.
+    * **From the host** — `GW_CMD_SET_RF_CONFIG` over USB for a gateway,
+      `OPC_RF_CONFIG` over LoRa for a node. See
+      [`reference/channels.md`](reference/channels.md).
+    * Not at all, if EU868 is what you want.
 
-Both release workflows publish the PlatformIO **application image**
-(`firmware.bin`) under a stable name. They do **not** publish a
-full-flash ("factory") image — the second-stage bootloader and the
-partition table are separate build artifacts that stay in the build
-directory.
+    What is **not** configurable is the band the board was built for. Some
+    boards are sold in 433 MHz as well as 868/915 MHz variants, and Heltec
+    ships separate hardware revisions for 863–870 and 902–928 MHz. Nothing
+    in software moves a board between those, nothing over USB can detect
+    which one you are holding, and the firmware rejects 433 MHz outright.
+    Match the hardware to the region before you flash.
 
-**Every release asset — gateway and node alike — goes to flash offset
-`0x10000`.** That is the one number you need, and it is the same for
-all eight assets. The rest of this section is the *why*; if you just
-want to flash, [pick a route](#which-route-do-i-need) and copy the
-command.
+!!! tip "Nodes are the reason to set the frequency while flashing"
+    A gateway can always be corrected over USB. A node cannot: it has no
+    serial command interface, so its frequency arrives over LoRa — from a
+    gateway that has to be on the node's current frequency to talk to it
+    at all. Flash a node on the EU default for a US setup and you have a
+    device nothing can reach until it is re-flashed.
 
 ### Which route do I need?
 
-| The chip already holds … | You need … |
+| Situation | Route |
 |---|---|
-| A compatible ESP32 bootloader + partition table — a retail dev board straight from the shop, or any board that previously ran an Arduino / WLED / RaceLink build | [Route B](#route-b-esptool-application-image-only) — write the release `.bin` alone at `0x10000`. **Identical command for every asset.** |
-| Nothing (bare module on a custom PCB, or a chip you just fully erased) | [Route C](#route-c-full-flash-blank-chip) — write bootloader + partition table + OTA selector + application. Three ready-made command blocks, one per SoC. |
-| Working WLED or RaceLink firmware | No flashing at all — go over the air, [Route A](#route-a-no-cable-needed) |
+| Anything, if you have Chrome, Edge or Opera on a desktop | [The web flasher](#the-web-flasher-fwracelinkdev) — pick the model, pick a version, click. It writes the factory image, so the state of the chip beforehand does not matter, and it can set the radio channel at the same time. |
+| Working WLED or RaceLink firmware, and you only want a newer version | No flashing at all — go over the air, [Route A](#route-a-no-cable-needed) |
+| A chip that already holds a compatible bootloader and partition table, and you prefer a terminal | [Route B](#route-b-esptool-application-image-only) — write `-app.bin` alone at `0x10000`. Identical command for every asset. |
+| A blank chip, and you prefer a terminal | [Route C](#route-c-full-flash-blank-chip) — write `-factory-usb-serial-only.bin` at `0x0`, or the four pieces individually. |
 
-If you do not know which case you are in, **try Route B first**: an
+If you are unsure and using a terminal, **try Route B first**: an
 application-only write cannot damage the bootloader, so a wrong guess
 costs you nothing but a reboot. If the board then stays dark, go to
 Route C.
@@ -106,16 +153,20 @@ none of it and Route C tells you which of the three blocks to copy.
 It is here so that the layout the release binaries assume is on the
 record.
 
-| Release asset | SoC | Bootloader offset | App offset | App partition | Partition table |
+| `<env>` | SoC | Bootloader offset | App offset | App partition | Partition table |
 |---|---|---|---|---|---|
-| `RaceLink_Gateway-…-WirelessStickV3-ESP32S3.bin` | ESP32-S3 | `0x0` | `0x10000` | 3264 KiB | Arduino `default_8MB.csv` |
-| `RaceLink_Gateway-…-HeltecWiFiLoRa32V4-ESP32S3.bin` | ESP32-S3 | `0x0` | `0x10000` | 3264 KiB | Arduino `default_8MB.csv` |
-| `…-RaceLink_Node_v1_c3_ct62-….bin` | ESP32-C3 | `0x0` | `0x10000` | 1536 KiB | WLED `WLED_ESP32_4MB_1MB_FS.csv` |
-| `…-RaceLink_Node_v3_s2_llcc68-….bin` | ESP32-S2 | **`0x1000`** | `0x10000` | 1536 KiB | WLED `WLED_ESP32_4MB_1MB_FS.csv` |
-| `…-RaceLink_Node_v3_s2_llcc68_epaper-….bin` | ESP32-S2 | **`0x1000`** | `0x10000` | 1536 KiB | WLED `WLED_ESP32_4MB_1MB_FS.csv` |
-| `…-RaceLink_Node_v4_s3_llcc68-….bin` | ESP32-S3 | `0x0` | `0x10000` | 1536 KiB | WLED `WLED_ESP32_4MB_1MB_FS.csv` |
-| `…-RaceLink_Node_v5_s3_eth-….bin` | ESP32-S3 | `0x0` | `0x10000` | 1536 KiB | WLED `WLED_ESP32_4MB_1MB_FS.csv` |
-| `…-RaceLink_Node_v6_s3_heltec_wpaper-….bin` | ESP32-S3 | `0x0` | `0x10000` | 1536 KiB | WLED `WLED_ESP32_4MB_1MB_FS.csv` |
+| `WirelessStickV3-ESP32S3` | ESP32-S3 | `0x0` | `0x10000` | 3264 KiB | Arduino `default_8MB.csv` |
+| `HeltecWiFiLoRa32V4-ESP32S3` | ESP32-S3 | `0x0` | `0x10000` | 3264 KiB | Arduino `default_8MB.csv` |
+| `RaceLink_Node_v1_c3_ct62` | ESP32-C3 | `0x0` | `0x10000` | 1536 KiB | WLED `WLED_ESP32_4MB_1MB_FS.csv` |
+| `RaceLink_Node_v3_s2_llcc68` | ESP32-S2 | **`0x1000`** | `0x10000` | 1536 KiB | WLED `WLED_ESP32_4MB_1MB_FS.csv` |
+| `RaceLink_Node_v3_s2_llcc68_epaper` | ESP32-S2 | **`0x1000`** | `0x10000` | 1536 KiB | WLED `WLED_ESP32_4MB_1MB_FS.csv` |
+| `RaceLink_Node_v4_s3_llcc68` | ESP32-S3 | `0x0` | `0x10000` | 1536 KiB | WLED `WLED_ESP32_4MB_1MB_FS.csv` |
+| `RaceLink_Node_v5_s3_eth` | ESP32-S3 | `0x0` | `0x10000` | 1536 KiB | WLED `WLED_ESP32_4MB_1MB_FS.csv` |
+| `RaceLink_Node_v6_s3_heltec_wpaper` | ESP32-S3 | `0x0` | `0x10000` | 1536 KiB | WLED `WLED_ESP32_4MB_1MB_FS.csv` |
+
+These are also the offsets baked into each release's
+`-factory-usb-serial-only.bin`, and the `-assets.json` index states them
+per file — so nothing here has to be transcribed by hand.
 
 Reading the table:
 
@@ -382,36 +433,42 @@ file you picked — that mismatch is the one way to waste an afternoon.
 ## Route C — full flash (blank chip)
 
 A bare module on a custom PCB, or a chip you erased with
-`erase-flash`, has no bootloader. Four images have to be written:
-
-Four images have to be written; the release supplies only the last one.
+`erase-flash`, has no bootloader. Four images have to reach it:
 
 | Offset | File | Role |
 |---|---|---|
-| `0x0` or `0x1000` — **per SoC**, see the blocks below | `bootloader.bin` | second-stage bootloader |
-| `0x8000` | `partitions.bin` | partition table |
-| `0xe000` | `boot_app0.bin` | OTA selector, points the bootloader at `app0` |
-| `0x10000` | the release `.bin` | the application |
+| `0x0` or `0x1000` — **per SoC**, see the blocks below | `-bootloader.bin` | second-stage bootloader |
+| `0x8000` | `-partitions.bin` | partition table |
+| `0xe000` | `-boot_app0.bin` | OTA selector, points the bootloader at `app0` |
+| `0x10000` | `-app.bin` | the application |
 
-### Step 1 — get the three missing files
+### The short version — one file
 
-They come from a local PlatformIO build. One `pio run` is enough; you do
-**not** have to upload from PlatformIO, and you do not have to keep the
-firmware it produces — the release `.bin` is what gets flashed.
+The release also ships all four merged into
+`…-factory-usb-serial-only.bin`, so the whole of Route C collapses to:
 
-* `bootloader.bin` and `partitions.bin` appear in `.pio/build/<env>/`
-  of the [gateway](https://github.com/PSi86/RaceLink_Gateway) or WLED
-  checkout you built. Build instructions:
-  [`RaceLink_Gateway/README.md`](RaceLink_Gateway/README.md) §"Quick
-  start" and [`RaceLink_WLED/README.md`](RaceLink_WLED/README.md)
-  §"Quick start". Use the **same `<env>`** as the release asset — that
-  is what makes the partition table match.
-* `boot_app0.bin` ships with the Arduino-ESP32 framework and needs no
-  build:
-  * Linux — `~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin`
-  * Windows — `%USERPROFILE%\.platformio\packages\framework-arduinoespressif32\tools\partitions\boot_app0.bin`
+```bash
+esptool --chip esp32s3 --port /dev/ttyUSB0 write-flash 0x0 \
+  RaceLink_Gateway-0.1.6-WirelessStickV3-ESP32S3-TYPE1-factory-usb-serial-only.bin
+```
 
-Copy all three next to the release `.bin` and work in that folder.
+Substitute your own `--chip` and `--port`. The merged image already
+carries the per-SoC bootloader offset internally, so **this command is
+the same for every board** — the S2's `0x1000` is inside the file, not on
+the command line. Everything below is for the case where you want the
+pieces separately.
+
+### Step 1 — download the three other files
+
+Since gateway v0.1.6 and RaceLink_WLED v0.1.8 they are published
+alongside the application image, with the same `<env>` in the name, so no
+local build is needed. Earlier releases did not ship them; for those,
+build the matching `<env>` locally and take `bootloader.bin` and
+`partitions.bin` from `.pio/build/<env>/`, with `boot_app0.bin` from
+`~/.platformio/packages/framework-arduinoespressif32/tools/partitions/`
+(`%USERPROFILE%\.platformio\…` on Windows).
+
+Put all four in one folder and work there.
 
 ### Step 2 — write, using the block for your SoC
 
@@ -492,24 +549,24 @@ is identical.
 Substitute your own port and the exact asset filename you downloaded;
 leave the offsets alone.
 
-### Step 3 (optional) — collapse it into one factory image
+### Step 3 (optional) — merge it yourself
 
-If you commission devices in batches, merge the four files once into a
-single image that is written at offset `0` — one file, one offset, and a
-web flasher can handle it:
+Releases already publish a merged image, so this step is only for a build
+of your own. The four files collapse into one that is written at offset
+`0`:
 
 ```bash
 # ESP32-S3 gateway
-esptool --chip esp32s3 merge-bin -o RaceLink_Gateway-0.1.4-WirelessStickV3-factory.bin \
+esptool --chip esp32s3 merge-bin -o my-gateway-factory.bin \
   0x0 bootloader.bin 0x8000 partitions.bin \
-  0xe000 boot_app0.bin 0x10000 RaceLink_Gateway-0.1.4-WirelessStickV3-ESP32S3.bin
+  0xe000 boot_app0.bin 0x10000 firmware.bin
 ```
 
 ```bash
 # ESP32-S2 node — bootloader part stays at 0x1000, output still starts at 0x0
-esptool --chip esp32s2 merge-bin -o RaceLink_Node_v3_s2-0.1.7-factory.bin \
+esptool --chip esp32s2 merge-bin -o my-node-factory.bin \
   0x1000 bootloader.bin 0x8000 partitions.bin \
-  0xe000 boot_app0.bin 0x10000 RaceLink_WLED-0.1.7-RaceLink_Node_v3_s2_llcc68-v0.15.3.bin
+  0xe000 boot_app0.bin 0x10000 firmware.bin
 ```
 
 Write it with `write-flash 0x0 <factory>.bin`, or hand it to a web
@@ -566,43 +623,67 @@ documentation](https://docs.espressif.com/projects/esptool/en/latest/esp32/espto
 ## Web flashers — no installation
 
 Chromium-based browsers expose the Web Serial API, which is enough to
-run a full flasher in the browser. **Desktop Chrome or Edge 89+ is
-required**; Firefox and Safari do not implement Web Serial. The Linux
-port permissions above still apply — the browser needs the same access
-to `/dev/ttyUSB0` as esptool does.
+run a full flasher in the browser. **Desktop Chrome, Edge or Opera is
+required**; Firefox and Safari do not implement Web Serial, and neither
+does any browser on iOS. The Linux port permissions above still apply —
+the browser needs the same access to `/dev/ttyUSB0` as esptool does.
 
-### esptool-js — for Route B
+### The web flasher (fw.racelink.dev)
+
+<https://fw.racelink.dev/>
+
+The RaceLink flasher. It knows the models and the releases, so there is
+no offset to type and no file to pick:
+
+1. Choose what the device should become — gateway, node or startblock.
+2. Choose the board. **This is the one choice nothing can check for
+   you:** it refuses an image built for a different chip, but five models
+   share ESP32-S3 and those are indistinguishable over USB.
+3. Choose a version. The newest is preselected; the last five are kept.
+4. For a board with a radio, choose the region and channel. It is written
+   into the image before flashing, so the device starts on that channel
+   rather than on the EU default.
+5. Connect the board, click **Flash**, pick the port in the browser's
+   chooser.
+
+It writes the factory image, so it does not matter what the chip held
+beforehand. The firmware is checked against the digest published with the
+release before anything is written, and what was written is verified
+afterwards.
+
+The selection stays put once a device is done, so a batch is unplug, plug
+in the next, click — and each device's MAC is recorded, with the session
+exportable as CSV if you need a commissioning record.
+
+### esptool-js — the generic alternative
 
 <https://espressif.github.io/esptool-js/> is Espressif's official
-in-browser build of esptool.
+in-browser build of esptool. It knows nothing about RaceLink, so you
+supply the file and the offset yourself — useful for a build the flasher
+does not carry, such as one you compiled.
 
 1. Click **Connect** and pick the board's serial port from the
    browser's device chooser.
-2. Set **Flash Address** to `0x10000` — the same value for every release
-   asset.
-3. Choose the release `.bin`.
+2. Set **Flash Address** — `0x10000` for a `-app.bin`, `0x0` for a
+   `-factory-usb-serial-only.bin`.
+3. Choose the file.
 4. Start the **Program** run and wait for the console to report
    completion.
 5. Power-cycle the board.
 
-A merged factory image from [Route C step 3](#step-3-optional-collapse-it-into-one-factory-image)
-goes in the same way, with the address set to `0x0` instead.
-
-### ESP Launchpad (DIY tab) — for Route C
+### ESP Launchpad (DIY tab) — several files at once
 
 <https://espressif.github.io/esp-launchpad/> has a **DIY** mode that
 accepts several local files, each with its own flash offset — the
-browser equivalent of the four-file Route C command. Use it when you
-have `bootloader.bin` / `partitions.bin` / `boot_app0.bin` at hand but
-no Python environment. Enter the same offsets as the Route C block for
-your SoC:
+browser equivalent of the four-file Route C command, for the case where
+you have the pieces but no merged image and no Python environment:
 
 | File | Offset |
 |---|---|
-| `bootloader.bin` | `0x0` on ESP32-S3 / C3, `0x1000` on ESP32-S2 |
-| `partitions.bin` | `0x8000` |
-| `boot_app0.bin` | `0xe000` |
-| release `.bin` | `0x10000` |
+| `-bootloader.bin` | `0x0` on ESP32-S3 / C3, `0x1000` on ESP32-S2 |
+| `-partitions.bin` | `0x8000` |
+| `-boot_app0.bin` | `0xe000` |
+| `-app.bin` | `0x10000` |
 
 ### install.wled.me — *not* for RaceLink firmware
 
@@ -612,12 +693,28 @@ a RaceLink node overwrites the usermod with stock WLED — the node then
 disappears from **Discover Devices** until RaceLink firmware is flashed
 back.
 
-It is, however, the most convenient way to get a *bootloader* onto a
-blank node, which is what the next section uses it for.
+It used to be the most convenient way to get a *bootloader* onto a blank
+node, which is what the next section is about. Since the releases carry
+factory images that detour is no longer necessary: the
+[web flasher](#the-web-flasher-fwracelinkdev) or a single `write-flash
+0x0` commissions a blank node directly, without routing anyone through
+WLED's *Ignore firmware validation* checkbox.
 
 ---
 
 ## Bootstrapping a blank node through WLED
+
+!!! note "Superseded — kept for the record"
+    This detour existed because releases published no bootloader. Since
+    RaceLink_WLED v0.1.8 they do, so a blank node is commissioned
+    directly by the [web flasher](#the-web-flasher-fwracelinkdev) or by
+    one `write-flash 0x0` with the factory image. Prefer either: the
+    route below ends at *Ignore firmware validation*, which disables
+    every payload check WLED has, and it is not a control to teach
+    someone on their first device.
+
+    Use this only for a node already running stock WLED that you want to
+    convert without a cable.
 
 For a node whose flash is blank and where you would rather not set up
 PlatformIO, stock WLED can supply the missing bootloader and partition
@@ -657,7 +754,7 @@ Gateways have no equivalent path — they need Route C.
       Verify the `<env>` in the filename against the
       [asset table](#the-numbers-per-release-asset) first.
     * **A merged `-factory.bin`** from
-      [Route C step 3](#step-3-optional-collapse-it-into-one-factory-image).
+      [Route C step 3](#step-3-optional-merge-it-yourself).
       Upload the plain release `.bin` here — never a factory image; see
       the danger box in that section for what happens if you do.
 
@@ -781,7 +878,7 @@ at all.
 Do **not** work around this with *Ignore firmware validation* — that
 lets the merged image through into the OTA slot and costs you a serial
 re-flash. Detail in the danger box under
-[Route C step 3](#step-3-optional-collapse-it-into-one-factory-image).
+[Route C step 3](#step-3-optional-merge-it-yourself).
 
 ### OTA returns HTTP 500 `Firmware release name mismatch`
 

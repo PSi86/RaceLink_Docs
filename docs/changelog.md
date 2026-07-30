@@ -14,6 +14,57 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 > in the maintainer-internal engineering ledger and never reaches
 > this file.
 
+## 2026-07-30 — Flashable releases and a web flasher
+
+### Added
+- **Factory images in every release.** Gateway **v0.1.6** and
+  RaceLink_WLED **v0.1.8** publish, per build environment, the
+  application image, the bootloader, the partition table, the OTA
+  selector, and all four merged into one
+  `…-factory-usb-serial-only.bin` written at offset `0x0`. A blank chip
+  can now be commissioned from a release without a local toolchain —
+  previously that needed a full PlatformIO build, and for nodes the only
+  alternative was a detour through stock WLED and its *Ignore firmware
+  validation* checkbox.
+- **A machine-readable release index.** Each release carries a
+  `…-assets.json` naming every file's kind, flash offset, size and
+  SHA-256, so consumers never have to parse filenames.
+- **The web flasher at <https://fw.racelink.dev/>.** Commissions a
+  gateway, node or startblock from a Chromium-based desktop browser over
+  USB. It verifies the download against the digest the release published,
+  refuses an image built for a different chip, records each device's MAC
+  and can export the session as CSV.
+- **The radio channel can be set while flashing.** The web flasher writes
+  the chosen channel into the image, so a device starts on it rather than
+  on the European default. This matters most for nodes: a node has no
+  serial command interface, so its frequency otherwise arrives over LoRa
+  — from a gateway that must already be on the node's frequency to reach
+  it at all.
+
+### Changed
+- **Release asset names now state what they are.** Gateway assets carry
+  the device type (`…-TYPE1-app.bin`); node assets carry the device type
+  and the upstream WLED release they wrap
+  (`…-TYPE12-wled_v16.0.0-app.bin`), so both versions are readable from
+  the filename.
+- **The gateway's platform version and partition table are pinned.**
+  Releases now publish images that name concrete flash offsets, so
+  neither may drift between two releases. The layout itself is unchanged.
+
+### Fixed
+- **Node asset names were malformed.** Up to v0.1.7 the staging code
+  folded the whole WLED release name into the file extension, producing
+  names such as
+  `RaceLink_WLED-0.1.7-RaceLink_Node_v1_c3_ct62-v16.0.0.0.0_RaceLink_Node_V1_TYPE_10.bin`.
+- **[Flashing firmware from a release](flashing.md) described artifacts
+  that did not exist.** It listed idealised asset names and an upstream
+  WLED version (`v0.15.3`) that no release had used. Both are corrected,
+  and the guide now covers the factory images and the web flasher.
+- **The guide said the radio band could not be changed at runtime** and
+  told operators outside EU868 to build firmware from source. The
+  firmware accepts 863–928 MHz at runtime, which covers US915; what is
+  fixed is the band the *hardware* was built for.
+
 ## Unreleased — Ethernet networks: device firmware + full opcode parity (Draft)
 
 !!! warning "Draft — unreleased, on-device bring-up in progress"
