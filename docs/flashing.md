@@ -658,16 +658,38 @@ no offset to type and no file to pick:
    you:** it refuses an image built for a different chip, but five models
    share ESP32-S3 and those are indistinguishable over USB.
 3. Choose a version. The newest is preselected; the last five are kept.
-4. For a board with a radio, choose the region and channel. It is written
-   into the image before flashing, so the device starts on that channel
-   rather than on the EU default.
-5. Connect the board, click **Flash**, pick the port in the browser's
+4. Choose what you are doing — see the two modes below.
+5. When commissioning: choose the region and channel for a board with a
+   radio, and the LED output for a node. Both are written into the image
+   before flashing, so the device starts configured rather than coming up
+   on the compile-time defaults and being corrected afterwards.
+6. Connect the board, click **Flash**, pick the port in the browser's
    chooser.
 
-It writes the factory image, so it does not matter what the chip held
-beforehand. The firmware is checked against the digest published with the
-release before anything is written, and what was written is verified
-afterwards.
+The firmware is checked against the digest published with the release
+before anything is written, and what was written is verified afterwards.
+
+#### Commission a device, or update its firmware
+
+| | writes | keeps |
+|---|---|---|
+| **Commission a device** | the whole factory image, from offset `0x0` | nothing — every stored setting is replaced |
+| **Update the firmware only** | the application partition alone | radio channel, LED output, Wi-Fi, presets, master binding |
+
+Commissioning is the mode for a new board, or one that should start over.
+It cannot preserve settings even with the erase option off: the factory
+image spans NVS, so the radio channel is rewritten whatever that option
+says. The option governs the rest of the chip, which is why the WLED
+filesystem survived an un-erased flash but the channel never did.
+
+**Update the firmware only** is the same thing an over-the-air update
+does, over the cable — for a device with no Wi-Fi in reach, or one whose
+firmware no longer boots far enough to accept one. It reads the device's
+partition table first and refuses if this version's layout differs, since
+an application image written against a different table lands in the wrong
+place. It also clears the OTA selector, so a device that last updated over
+the air boots what was just written rather than the slot it was still
+pointing at.
 
 The selection stays put once a device is done, so a batch is unplug, plug
 in the next, click — and each device's MAC is recorded, with the session

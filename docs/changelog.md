@@ -14,6 +14,41 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 > in the maintainer-internal engineering ledger and never reaches
 > this file.
 
+## 2026-08-01 — Configure at flash time, and update without losing it
+
+### Added
+- **The LED output can be set while flashing.** Data pin, chip type and
+  pixel count per output, prefilled from what the selected build actually
+  compiles. Previously a strip that differed from the profile meant a
+  rebuild or a trip through the WLED UI on every device. Requires
+  RaceLink_WLED **v0.1.10** or newer; the step does not appear for older
+  versions, because their firmware cannot read the seed.
+- **The radio channel is visible and changeable on the device.** WLED's
+  usermod settings show the channel the node is really on — as a region
+  and a channel number, not six raw values — and changing it moves the
+  node. A node stranded on a channel no gateway uses can now be reached
+  over its own Wi-Fi AP and put back, instead of being re-flashed. The
+  info panel gained a line with region, channel and frequency.
+- **A firmware-only update mode in the flasher.** Writes the application
+  partition alone and keeps the radio channel, LED output, Wi-Fi, presets
+  and master binding. The same thing an over-the-air update does, over the
+  cable — for a device with no Wi-Fi in reach, or one whose firmware no
+  longer boots far enough to accept one.
+
+### Fixed
+- **The `RL_RF` block in the usermod settings showed the compile-time
+  defaults, not the device's state.** It read 867.7 MHz on every node
+  regardless of what the radio was doing, and nothing read it back on
+  save. Anyone using it to check a configured channel was reading a
+  constant.
+
+### Changed
+- Each release now publishes the channel table it understands, so the
+  flasher offers exactly the channels the selected version knows. A
+  channel added later is not offered for an older release, whose firmware
+  would store it, fail to recognise it, and leave the node on a frequency
+  nothing else uses.
+
 ## 2026-07-31 — Smaller, readable releases
 
 ### Changed
