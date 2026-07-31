@@ -14,6 +14,44 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 > in the maintainer-internal engineering ledger and never reaches
 > this file.
 
+## 2026-07-31 — Smaller, readable releases
+
+### Changed
+- **Two files per build environment instead of five.** Gateway
+  **v0.1.7** and RaceLink_WLED **v0.1.9** publish
+  `<env>-<version>-ota.bin` (the application, for OTA and the host's
+  firmware dialog) and `<env>-<version>-usbflash.bin` (the merged
+  factory image, written at `0x0`). A six-target release went from 32
+  assets to 13.
+- **Shorter names.** The product, the `TYPEn` device type and the
+  upstream WLED release left the filename — all three are in
+  `…-assets.json`. The longest asset name went from 100 characters to
+  under 60. The build environment is still spelled out in full, because
+  it is the identifier the release index and the web flasher's device
+  catalog already share.
+- **The two files name what you do with them.** `-ota` and `-usbflash`
+  replace `-app` and `-factory-usb-serial-only`. Forcing a factory image
+  through an OTA path is the one mistake that bricks a device, and the
+  new pair is harder to confuse at a glance.
+
+### Removed
+- **`…-bootloader.bin`, `…-partitions.bin` and `…-boot_app0.bin` are no
+  longer published separately.** They are still merged into the factory
+  image; writing `-usbflash.bin` at `0x0` reaches the same state in one
+  command, on every SoC, with no per-SoC bootloader offset to look up.
+  Their offsets, sizes and digests are recorded as the `parts` list in
+  `…-assets.json`. For a build of your own they are still where
+  PlatformIO puts them, in `.pio/build/<env>/`.
+- **`…-sha256.txt`.** It restated the per-file digests that
+  `…-assets.json` already carries.
+
+### Breaking
+- Anything that downloaded a release asset **by filename** needs
+  updating; the names changed. Anything that reads `…-assets.json` does
+  not — including the web flasher, which needed no change at all.
+  Releases up to gateway v0.1.6 and RaceLink_WLED v0.1.8 keep the old
+  layout and stay flashable.
+
 ## 2026-07-30 — Flashable releases and a web flasher
 
 ### Added
