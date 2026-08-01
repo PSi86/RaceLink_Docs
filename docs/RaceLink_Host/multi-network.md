@@ -502,7 +502,7 @@ as `{"mode": "auto"}` — no migration required.
   bounded by the slowest single-radio, not summed).
 
 For deeper background see
-[`architecture.md` §"Cross-network fan-out"](architecture.md#cross-network-fan-out-stage-3-part-g--broadcasttarget-refactor).
+[`architecture.md` §"Cross-network fan-out"](architecture.md#cross-network-fan-out-broadcasttarget).
 
 ## Move groups between networks
 

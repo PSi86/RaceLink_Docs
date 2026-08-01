@@ -599,6 +599,35 @@ shipped today: `RaceLink_Node_v1_c3_ct62`,
 W5500 node), and `RaceLink_Node_v6_s3_heltec_wpaper` (Heltec Wireless
 Paper startblock, device type 51).
 
+### Application image
+
+The `.bin` that holds only the compiled firmware application, written
+to the `app0` partition at flash offset `0x10000`. This is what
+PlatformIO calls `firmware.bin` and **what both RaceLink release
+workflows publish** — the second-stage bootloader and the partition
+table are separate build artifacts that are not part of a release. An
+application image alone therefore only boots on a chip that already
+carries a compatible bootloader and partition table. Contrast
+[factory image](#factory-image); the practical consequences are in
+[`flashing.md`](flashing.md).
+
+### Factory image
+
+A single `.bin` covering the whole flash layout from offset `0x0` —
+bootloader, partition table, OTA selector and application merged
+together (`esptool merge-bin`). Boots on a blank chip and is what
+browser flashers expect when they ask for one file at offset `0`. No
+RaceLink release ships one today; [`flashing.md`](flashing.md)
+§"Route C" has the recipe for building one locally.
+
+### Download mode
+
+The ESP32 ROM-bootloader state in which `esptool` (or a browser
+flasher) can write flash. Entered automatically by most dev boards via
+the USB bridge's DTR/RTS auto-reset circuit, or manually by holding
+**BOOT** (`GPIO0`), tapping **RESET**, then releasing **BOOT**. See
+[`flashing.md`](flashing.md) §"Entering download mode".
+
 ### `cfg.json`
 
 WLED's persistent configuration file under LittleFS. Contains the

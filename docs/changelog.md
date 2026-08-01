@@ -14,6 +14,130 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 > in the maintainer-internal engineering ledger and never reaches
 > this file.
 
+## 2026-08-01 — Configure at flash time, and update without losing it
+
+### Added
+- **The LED output can be set while flashing.** Data pin, chip type and
+  pixel count per output, prefilled from what the selected build actually
+  compiles. Previously a strip that differed from the profile meant a
+  rebuild or a trip through the WLED UI on every device. Requires
+  RaceLink_WLED **v0.1.10** or newer; the step does not appear for older
+  versions, because their firmware cannot read the seed.
+- **The radio channel is visible and changeable on the device.** WLED's
+  usermod settings show the channel the node is really on — as a region
+  and a channel number, not six raw values — and changing it moves the
+  node. A node stranded on a channel no gateway uses can now be reached
+  over its own Wi-Fi AP and put back, instead of being re-flashed. The
+  info panel gained a line with region, channel and frequency.
+- **A firmware-only update mode in the flasher.** Writes the application
+  partition alone and keeps the radio channel, LED output, Wi-Fi, presets
+  and master binding. The same thing an over-the-air update does, over the
+  cable — for a device with no Wi-Fi in reach, or one whose firmware no
+  longer boots far enough to accept one.
+
+### Fixed
+- **The `RL_RF` block in the usermod settings showed the compile-time
+  defaults, not the device's state.** It read 867.7 MHz on every node
+  regardless of what the radio was doing, and nothing read it back on
+  save. Anyone using it to check a configured channel was reading a
+  constant.
+
+### Changed
+- Each release now publishes the channel table it understands, so the
+  flasher offers exactly the channels the selected version knows. A
+  channel added later is not offered for an older release, whose firmware
+  would store it, fail to recognise it, and leave the node on a frequency
+  nothing else uses.
+
+## 2026-07-31 — Smaller, readable releases
+
+### Changed
+- **Two files per build environment instead of five.** Gateway
+  **v0.1.7** and RaceLink_WLED **v0.1.9** publish
+  `<env>-<version>-ota.bin` (the application, for OTA and the host's
+  firmware dialog) and `<env>-<version>-usbflash.bin` (the merged
+  factory image, written at `0x0`). A six-target release went from 32
+  assets to 13.
+- **Shorter names.** The product, the `TYPEn` device type and the
+  upstream WLED release left the filename — all three are in
+  `…-assets.json`. The longest asset name went from 100 characters to
+  under 60. The build environment is still spelled out in full, because
+  it is the identifier the release index and the web flasher's device
+  catalog already share.
+- **The two files name what you do with them.** `-ota` and `-usbflash`
+  replace `-app` and `-factory-usb-serial-only`. Forcing a factory image
+  through an OTA path is the one mistake that bricks a device, and the
+  new pair is harder to confuse at a glance.
+
+### Removed
+- **`…-bootloader.bin`, `…-partitions.bin` and `…-boot_app0.bin` are no
+  longer published separately.** They are still merged into the factory
+  image; writing `-usbflash.bin` at `0x0` reaches the same state in one
+  command, on every SoC, with no per-SoC bootloader offset to look up.
+  Their offsets, sizes and digests are recorded as the `parts` list in
+  `…-assets.json`. For a build of your own they are still where
+  PlatformIO puts them, in `.pio/build/<env>/`.
+- **`…-sha256.txt`.** It restated the per-file digests that
+  `…-assets.json` already carries.
+
+### Breaking
+- Anything that downloaded a release asset **by filename** needs
+  updating; the names changed. Anything that reads `…-assets.json` does
+  not — including the web flasher, which needed no change at all.
+  Releases up to gateway v0.1.6 and RaceLink_WLED v0.1.8 keep the old
+  layout and stay flashable.
+
+## 2026-07-30 — Flashable releases and a web flasher
+
+### Added
+- **Factory images in every release.** Gateway **v0.1.6** and
+  RaceLink_WLED **v0.1.8** publish, per build environment, the
+  application image, the bootloader, the partition table, the OTA
+  selector, and all four merged into one
+  `…-factory-usb-serial-only.bin` written at offset `0x0`. A blank chip
+  can now be commissioned from a release without a local toolchain —
+  previously that needed a full PlatformIO build, and for nodes the only
+  alternative was a detour through stock WLED and its *Ignore firmware
+  validation* checkbox.
+- **A machine-readable release index.** Each release carries a
+  `…-assets.json` naming every file's kind, flash offset, size and
+  SHA-256, so consumers never have to parse filenames.
+- **The web flasher at <https://fw.racelink.dev/>.** Commissions a
+  gateway, node or startblock from a Chromium-based desktop browser over
+  USB. It verifies the download against the digest the release published,
+  refuses an image built for a different chip, records each device's MAC
+  and can export the session as CSV.
+- **The radio channel can be set while flashing.** The web flasher writes
+  the chosen channel into the image, so a device starts on it rather than
+  on the European default. This matters most for nodes: a node has no
+  serial command interface, so its frequency otherwise arrives over LoRa
+  — from a gateway that must already be on the node's frequency to reach
+  it at all.
+
+### Changed
+- **Release asset names now state what they are.** Gateway assets carry
+  the device type (`…-TYPE1-app.bin`); node assets carry the device type
+  and the upstream WLED release they wrap
+  (`…-TYPE12-wled_v16.0.0-app.bin`), so both versions are readable from
+  the filename.
+- **The gateway's platform version and partition table are pinned.**
+  Releases now publish images that name concrete flash offsets, so
+  neither may drift between two releases. The layout itself is unchanged.
+
+### Fixed
+- **Node asset names were malformed.** Up to v0.1.7 the staging code
+  folded the whole WLED release name into the file extension, producing
+  names such as
+  `RaceLink_WLED-0.1.7-RaceLink_Node_v1_c3_ct62-v16.0.0.0.0_RaceLink_Node_V1_TYPE_10.bin`.
+- **[Flashing firmware from a release](flashing.md) described artifacts
+  that did not exist.** It listed idealised asset names and an upstream
+  WLED version (`v0.15.3`) that no release had used. Both are corrected,
+  and the guide now covers the factory images and the web flasher.
+- **The guide said the radio band could not be changed at runtime** and
+  told operators outside EU868 to build firmware from source. The
+  firmware accepts 863–928 MHz at runtime, which covers US915; what is
+  fixed is the band the *hardware* was built for.
+
 ## Unreleased — Ethernet networks: device firmware + full opcode parity (Draft)
 
 !!! warning "Draft — unreleased, on-device bring-up in progress"
@@ -76,6 +200,73 @@ so there is no Ethernet-specific protocol version. On `RACELINK_ETH`
 builds the LoRa-only `OPC_RF_CONFIG` / `OPC_GET_RF_CONFIG` now reject with
 `ACK_BAD_TYPE` instead of persisting a meaningless PHY config and
 rebooting (the host's `EthernetTransport` never sends them).
+
+## 2026-07-29 — Initial-flashing guide for the release binaries
+
+The docs covered building firmware from source and updating it over the
+air, but never the step in between: getting a published `.bin` onto a
+factory-fresh dongle or node. Both firmware repositories publish
+pre-built binaries, so that gap is now closed.
+
+### Added
+- **[Flashing firmware from a release](flashing.md)** — new User-Guide
+  page covering the whole commissioning path on **Windows and Linux**:
+  the per-repository release-asset tables (which `<env>` belongs to
+  which board, `DEV_TYPE`, `WLED_RELEASE_NAME`), checksum verification,
+  USB-bridge drivers and COM-port / `dialout` setup, `esptool`
+  installation, download-mode entry, the application-only flash at
+  `0x10000`, the four-file full flash for a blank chip, `merge-bin` for
+  a single factory image, the browser flashers
+  (esptool-js, ESP Launchpad DIY), the stock-WLED bootstrap path for
+  blank nodes, first-boot checks, erase / recovery, and a
+  symptom-driven troubleshooting list.
+- **Per-asset flash-layout table.** For each of the eight published
+  assets: SoC, bootloader offset, app offset, app-partition size and
+  which partition table the build pins. The app offset is `0x10000` for
+  every asset, so the normal flash is a single decision-free command;
+  the bootloader offset is the only per-SoC value (`0x0` on ESP32-S3 /
+  C3, **`0x1000` on ESP32-S2**) and the full-flash route ships one
+  ready-made command block per SoC instead of leaving the derivation to
+  the reader.
+- **Glossary entries** for [application image](glossary.md#application-image),
+  [factory image](glossary.md#factory-image) and
+  [download mode](glossary.md#download-mode).
+- **Troubleshooting index** gained a *Flashing / commissioning*
+  section — see [`troubleshooting.md`](troubleshooting.md).
+
+### Changed
+- The gateway and WLED **operator-setup** pages and the **Firmware
+  Update (OTA)** page now point at the flashing guide for the first
+  flash instead of at the build-from-source READMEs. The WLED README
+  leads with "you may not need to build at all".
+- **Regional note sharpened.** The published binaries are EU-868
+  builds; there is no runtime way to change the radio band, so non-EU
+  deployments must build from source. Called out in
+  [`RaceLink_Gateway/operator-setup.md`](RaceLink_Gateway/operator-setup.md)
+  §"Radio defaults" and in the flashing guide.
+
+### Documented (no code change)
+- **The release `.bin` files are application images, not factory
+  images.** Both workflows publish PlatformIO's `firmware.bin`; the
+  second-stage bootloader and partition table are not part of a
+  release. Consequence: an application-only write at `0x10000` works on
+  a board that already carries a compatible bootloader (retail dev
+  board, or anything that previously ran an Arduino / WLED build), but a
+  bare module on a custom PCB needs the full four-file flash. Both
+  routes are spelled out in the new guide.
+- **All six node profiles pin the 4 MB WLED partition table**
+  (`board_build.partitions = ${esp32.default_partitions}` →
+  `WLED_ESP32_4MB_1MB_FS.csv`, `app0` 1536 KiB), including the ESP32-S3
+  ones — which thereby override WLED's own 8 MB S3 default. The gateway
+  pins nothing and lands on Arduino's `default_8MB.csv` (`app0`
+  3264 KiB) via the `esp32-s3-devkitc-1` board definition.
+- **`--flash-mode` / `--flash-freq` / `--flash-size` are never needed**
+  for flashing a release asset — all three default to `keep`, so the
+  compiled bootloader's own header values survive.
+- **Converting a stock-WLED node to RaceLink firmware over the air**
+  requires WLED's *Ignore firmware validation* checkbox, because the
+  release-name gate always reports a mismatch. Gate detail:
+  [`reference/wled-ota-gates.md`](reference/wled-ota-gates.md).
 
 ## 2026-06-03 — Startblock group streaming + multi-gateway discovery/IDENTIFY routing + Heltec Wireless Paper
 

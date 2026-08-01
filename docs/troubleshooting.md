@@ -4,6 +4,31 @@ Operator-side index of common problems and where the answer lives.
 Each entry links to the page that has the substantive explanation —
 this page is a **navigation aid**, not the source of truth.
 
+## Flashing / commissioning
+
+### "esptool says: Failed to connect … No serial data received"
+
+Wrong port, missing USB-bridge driver, missing `dialout` membership on
+Linux, a charge-only cable, or the board is simply not in download mode.
+→ [`flashing.md`](flashing.md) §"Entering download mode" and
+§"Troubleshooting".
+
+### "The flash succeeded but the device stays dark"
+
+The release `.bin` files are **application images**, not full-flash
+images. On a chip with no matching bootloader the write lands but
+nothing boots — a full four-file flash is needed.
+→ [`flashing.md`](flashing.md) §"Route C — full flash (blank chip)".
+
+### "OTA fails with 500 Firmware release name mismatch"
+
+The uploaded image's `WLED_RELEASE_NAME` differs from the running
+build's. Expected when converting a stock-WLED node to RaceLink
+firmware; tick *Ignore firmware validation* — after verifying the SoC.
+→ [`flashing.md`](flashing.md) §"Bootstrapping a blank node through
+WLED"; gate detail in
+[`reference/wled-ota-gates.md`](reference/wled-ota-gates.md).
+
 ## Gateway connection
 
 ### The master pill is red and the banner says "Gateway not available"
