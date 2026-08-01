@@ -118,8 +118,15 @@ Two of the profiles are special variants:
 > to commission hardware, go straight to
 > [Flashing firmware from a release](../flashing.md) — it covers
 > `esptool` and browser-based flashers on Windows and Linux. Build from
-> source when you need a non-EU radio frequency, custom hardware, or
-> firmware changes.
+> source when you need custom hardware or firmware changes.
+>
+> **A non-EU frequency is no longer a reason to build.** The channel is
+> written into the image by the
+> [web flasher](../flashing.md#the-web-flasher-fwracelinkdev), or set
+> afterwards from the host; the firmware accepts 863–928 MHz at runtime
+> regardless of what the build compiled in. What you cannot change in
+> software is the band the board's LoRa module is populated for — match
+> that to your region when you buy.
 
 Before building, make sure you have:
 

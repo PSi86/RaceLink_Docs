@@ -29,6 +29,14 @@ Since gateway **v0.1.7** and RaceLink_WLED **v0.1.9** each release ships
 `<env>-<version>-<what-it-is>.bin`. Which one you need depends on the
 route; the [route table](#which-route-do-i-need) decides for you.
 
+!!! tip "Version numbers in this guide are examples"
+    Commands and filenames below are written against gateway `0.1.7` and
+    RaceLink_WLED `0.1.9` — the releases where the current asset format
+    began — so that they stay stable and can be compared against the
+    format description. **Always take the newest version** from the two
+    releases pages above, or let the web flasher preselect it. Nothing in
+    the layout has changed since; only the number in the filename does.
+
 | Suffix | Offset | What it is |
 |---|---|---|
 | `-ota.bin` | `0x10000` | The application alone. What OTA and the host's firmware dialog take. |
@@ -210,10 +218,11 @@ Reading the table:
 
 !!! note "A classic-ESP32 profile is in the pipeline"
     `RaceLink_Node_v7_classic_esp32_emac` (internal-EMAC Ethernet,
-    board `esp32dev`, device type 14) exists in the RaceLink_WLED
-    repository but is **not part of any release yet**, so it has no
-    asset row above. Being a classic ESP32 it would boot from
-    `0x1000`, like the S2 profiles.
+    board `esp32dev`, device type 14 — the GLEDOPTO GL-C-616WL) lives on
+    the `feat/eth-emac-gledopto` branch of RaceLink_WLED. It is **not on
+    `main` and not part of any release**, so it has no asset row above
+    and the web flasher does not offer it. Being a classic ESP32 it
+    would boot from `0x1000`, like the S2 profiles.
 
 ---
 
@@ -242,10 +251,24 @@ rather than the SoC's native USB:
 
 | Bridge chip | Typical board | Driver |
 |---|---|---|
-| Silicon Labs CP210x | Heltec Wireless Stick V3 / WiFi LoRa 32 V4 / Wireless Paper | [Silicon Labs CP210x VCP](https://www.silabs.com/developer-tools/usb-to-uart-bridge-driver) |
+| Silicon Labs CP210x | Heltec Wireless Stick V3 / Wireless Paper | [Silicon Labs CP210x VCP](https://www.silabs.com/developer-tools/usb-to-uart-bridge-driver) |
 | WCH CH340 / CH341 | generic ESP32 dev boards, many clones | [WCH CH341SER](https://www.wch-ic.com/downloads/CH341SER_EXE.html) |
 | FTDI FT232 | older dev boards | [FTDI VCP](https://ftdichip.com/drivers/vcp-drivers/) |
-| *native USB-Serial-JTAG* | bare ESP32-S3 / C3 wired straight to USB | in-box on Windows 10/11 — appears as *USB Serial Device* |
+| *native USB-Serial-JTAG* | **Heltec WiFi LoRa 32 V4**, bare ESP32-S3 / C3 wired straight to USB | in-box on Windows 10/11 — appears as *USB Serial Device* |
+
+!!! warning "The WiFi LoRa 32 V4 has no bridge chip"
+    Unlike every other supported Heltec board, the V4 carries no CP2102 —
+    its USB socket is wired to the ESP32-S3's own USB-Serial/JTAG
+    peripheral. So it needs no driver on Windows 10/11, it appears under
+    a different Device Manager heading than a V3 sitting next to it, and
+    on Linux it is `/dev/ttyACM0` rather than `/dev/ttyUSB0`.
+
+    This is also why the gateway firmware builds the V4 environment with
+    `ARDUINO_USB_CDC_ON_BOOT=1` and the V3 without it. A V4 flashed with
+    a build that lacks the flag comes up with a working radio and a dead
+    USB port: the OLED shows the 30-second SYNC, and the host never sees
+    the gateway at all. Fixed in gateway **v0.1.10** — on an earlier
+    build, re-flash rather than debug the cable.
 
 Find the port in **Device Manager → Ports (COM & LPT)**, or from
 PowerShell:
@@ -377,18 +400,20 @@ Board-specific notes:
 
 * **Heltec Wireless Stick V3 / WiFi LoRa 32 V4 / Wireless Paper** —
   both buttons are present (`PRG` and `RST`); auto-reset normally
-  works, so the manual sequence is a fallback.
+  works, so the manual sequence is a fallback. On the V4 the reset
+  is driven over native USB, so the caveat below about leaving
+  download mode applies to it as well.
 * **HT-CT62 module (`RaceLink_Node_v1_c3_ct62`)** — a bare module with
   no buttons. Pull `GPIO0` to `GND` while applying power, and flash
   over a USB-UART adapter on the module's `TX`/`RX` pads. The build
   profile records that these modules are unhappy at high rates: start
   at `--baud 115200` and drop to `19200` (some units need `9600`) if
   the connection attempt fails.
-* **Bare ESP32-S3 / C3 on native USB** — after a *manual* download-mode
-  entry, esptool cannot always reset the chip back out again, because
-  the USB peripheral is part of the ROM bootloader. Add
-  `--after watchdog-reset`, or just power-cycle the board when the
-  write finishes.
+* **Native-USB boards (Heltec WiFi LoRa 32 V4, bare ESP32-S3 / C3)** —
+  after a *manual* download-mode entry, esptool cannot always reset the
+  chip back out again, because the USB peripheral is part of the ROM
+  bootloader. Add `--after watchdog-reset`, or just power-cycle the
+  board when the write finishes.
 
 ---
 
@@ -889,11 +914,21 @@ fix first; if that changes nothing, do a full
 
 Expected on boards using the SoC's native USB: the ROM bootloader's USB
 device goes away when the application starts, and the application
-re-enumerates (or does not, if `ARDUINO_USB_CDC_ON_BOOT=0`). The
-RaceLink node profiles all build with CDC-on-boot **off** because the
-boards use an external bridge chip, so a vanished port on a bare-USB
-board is a symptom, not the disease — check the wiring, not the
-firmware.
+re-enumerates (or does not, if `ARDUINO_USB_CDC_ON_BOOT=0`).
+
+Which case you are in depends on the build, and the two supported
+native-USB targets differ:
+
+* **Heltec WiFi LoRa 32 V4 gateway** — builds with CDC-on-boot **on**,
+  so the port must come back within a second or two of the reset. If it
+  does not, the flash landed but the build was an older one without the
+  flag; see the warning under
+  [§"Windows — driver and COM port"](#windows-driver-and-com-port).
+* **Every node profile** — builds with CDC-on-boot **off**, because
+  those boards reach the PC through an external bridge chip whose port
+  never depends on the application. A vanished port on a *bare* ESP32-S3
+  or C3 running a node build is therefore expected, not a fault; the
+  device is running.
 
 ### `Permission denied: '/dev/ttyUSB0'` on Linux
 
