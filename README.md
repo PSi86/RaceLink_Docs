@@ -6,8 +6,9 @@ and maintainer ADRs for all four RaceLink components
 (`RaceLink_Host`, `RaceLink_Gateway`, `RaceLink_WLED`,
 `RaceLink_RH_Plugin`).
 
-* **Published site:** https://psi86.github.io/RaceLink_Docs/ *(after
-  the GitHub Pages deploy is wired up)*.
+* **Published site:** https://docs.racelink.dev/ — built and uploaded
+  by [`.github/workflows/build.yml`](.github/workflows/build.yml) on
+  every push to `main`.
 * **Component repositories:**
   [Host](https://github.com/PSi86/RaceLink_Host) ·
   [Gateway](https://github.com/PSi86/RaceLink_Gateway) ·

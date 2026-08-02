@@ -1,0 +1,311 @@
+name: Build and publish
+
+# The pipeline behind docs.racelink.dev, in three parts:
+#
+#   1. build the site with MkDocs (--strict);
+#   2. check that the output is actually the site we meant to publish;
+#   3. upload it to the web host over FTPS, and keep it as an artifact.
+#
+# On a pull request it stops after step 2: nothing is published.
+#
+# This replaces the GitHub Pages deploy that used to live in docs.yml.
+# That deploy worked, but it published to the repository's default Pages
+# address with no custom domain configured — while mkdocs.yml has always
+# declared `site_url: https://docs.racelink.dev/`. So the canonical URL in
+# every generated page pointed at a host the workflow did not deploy to.
+# This workflow deploys to that host, over the same FTPS path the website
+# and the web flasher already use.
+#
+# To go back to Pages, restore docs.yml from git history and set a custom
+# domain under Settings -> Pages; the two are independent.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mirror:
+        description: "Upload to the web host, only report what would change, or neither."
+        required: false
+        default: upload
+        type: choice
+        options: [upload, dry-run, skip]
+
+permissions:
+  contents: read
+
+# Deliberately not cancel-in-progress: a cancelled run that is halfway
+# through the mirror leaves the host holding a half-uploaded site. Runs are
+# rare enough that queueing costs nothing.
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    env:
+      # Read into env so the mirror steps can test for them: the secrets
+      # context is not usable in a step-level `if`. Absent secrets mean those
+      # steps skip themselves, so the build stays green before the
+      # credentials are configured.
+      #
+      # Unlike the website and flasher workflows, the guard below tests the
+      # password too. When this workflow was written the repository had
+      # WEBHOST_FTP_HOST and WEBHOST_FTP_USER but not WEBHOST_FTP_PASSWORD, and
+      # a host+user-only guard would have run the login step straight into an
+      # authentication failure — the exact failure that cost an afternoon on
+      # the flasher on 2026-08-02. Partial credentials now skip, like no
+      # credentials.
+      FTP_HOST: ${{ secrets.WEBHOST_FTP_HOST }}
+      FTP_USER: ${{ secrets.WEBHOST_FTP_USER }}
+      FTP_PASSWORD: ${{ secrets.WEBHOST_FTP_PASSWORD }}
+      # REQUIREMENT, not an assumption: the FTP login has to land in the
+      # document root of docs.racelink.dev — the directory that holds
+      # index.html. This is a *different* document root from racelink.dev, so
+      # unless the account is scoped to the subdomain, this is exactly the case
+      # WEBHOST_REMOTE_DIR exists for.
+      #
+      # Set WEBHOST_REMOTE_DIR (a repository *variable*, not a secret) if the
+      # login lands above the subdomain root and has to descend into it — e.g.
+      # `/docs.racelink.dev`. It cannot rescue a login that cannot reach that
+      # directory at all. The login check below prints the listing it lands in,
+      # so a wrong value shows up as a directory that does not look like a
+      # built site.
+      REMOTE_DIR: ${{ vars.WEBHOST_REMOTE_DIR || '/' }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6.0.2
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # --strict turns MkDocs' warnings into errors, which covers broken
+      # *page* links and nav entries pointing at files that no longer exist.
+      - name: Build with --strict
+        run: mkdocs build --strict
+
+      # Three things --strict does not catch, all of which reach the host
+      # looking wrong while the build stays green.
+      - name: Verify the built site
+        run: |
+          python3 - <<'PY'
+          import posixpath
+          import re
+          import sys
+          from pathlib import Path
+
+          site = Path("site")
+          problems = []
+
+          # 1. Pages that stopped being generated. A renamed file or a dropped
+          #    nav entry is a green build and a 404 for a visitor.
+          expected = [
+              "index.html",
+              "404.html",
+              "sitemap.xml",
+              "flashing/index.html",
+              "glossary/index.html",
+              "troubleshooting/index.html",
+              "changelog/index.html",
+              "reference/wire-protocol/index.html",
+              "RaceLink_Host/multi-network/index.html",
+              "RaceLink_Host/firmware-updates/index.html",
+              "RaceLink_Gateway/operator-setup/index.html",
+              "RaceLink_WLED/operator-setup/index.html",
+              "assets/racelink-theme.css",
+          ]
+          for rel in expected:
+              path = site / rel
+              if not path.is_file():
+                  problems.append(f"missing: {rel}")
+              elif path.stat().st_size == 0:
+                  problems.append(f"empty: {rel}")
+
+          # 2. docs/sources.md is the provenance ledger. It lives inside docs/
+          #    on purpose (so tooling finds it at a stable path) and is kept out
+          #    of the build by `exclude_docs:` in mkdocs.yml. Publishing it is a
+          #    one-line mistake in that file away, and nothing else would notice.
+          leaked = [str(p.relative_to(site)) for p in site.rglob("sources*")]
+          for rel in leaked:
+              problems.append(f"build-excluded file reached the output: {rel}")
+
+          # 3. Anchor links. `--strict` validates that a linked *page* exists;
+          #    it does not validate the #fragment. Renaming a heading therefore
+          #    silently breaks every link into it — which is how this repo
+          #    carried a dead link to architecture.md's renamed "Cross-network
+          #    fan-out" section for several releases.
+          ids = {}
+          for path in site.rglob("*.html"):
+              url = path.relative_to(site).as_posix()
+              url = url[: -len("index.html")].strip("/") if url.endswith("index.html") else url
+              ids[url] = set(re.findall(r'<h[1-6][^>]*\sid="([^"]+)"', path.read_text(encoding="utf-8", errors="replace")))
+
+          checked = 0
+          for page in sorted(ids):
+              path = site / page / "index.html" if page else site / "index.html"
+              if not path.is_file():
+                  continue
+              html = path.read_text(encoding="utf-8", errors="replace")
+              body = html.split("<article", 1)[-1].split("</article>", 1)[0]
+              for href in re.findall(r'href="([^"]+)"', body):
+                  if href.startswith(("http", "mailto", "//")) or "#" not in href:
+                      continue
+                  rel, _, anchor = href.partition("#")
+                  # pymdownx.highlight emits per-line <span id> anchors, not headings.
+                  if not anchor or anchor.startswith("__codelineno"):
+                      continue
+                  if rel in ("", "./"):
+                      target = page
+                  else:
+                      target = posixpath.normpath(posixpath.join(page, rel)).strip("/")
+                      if target.endswith("index.html"):
+                          target = target[: -len("index.html")].strip("/")
+                      if target == ".":
+                          target = ""
+                  checked += 1
+                  where = page or "<home>"
+                  if target not in ids:
+                      problems.append(f"{where}: link to missing page -> {href}")
+                  elif anchor not in ids[target]:
+                      problems.append(f"{where}: dead anchor -> {href}")
+
+          if problems:
+              print("Built site failed verification:")
+              for p in problems:
+                  print(f"  - {p}")
+              sys.exit(1)
+
+          files = [f for f in site.rglob("*") if f.is_file()]
+          total = sum(f.stat().st_size for f in files)
+          print(f"OK — {len(files)} files, {total / 1024 / 1024:.1f} MiB, {checked} anchor links checked")
+          PY
+
+      # Also kept as an artifact, so a deploy can be inspected or repeated by
+      # hand even when the mirror below is skipped or broken.
+      - name: Upload deployable site
+        uses: actions/upload-artifact@v7
+        with:
+          name: racelink-docs-site
+          if-no-files-found: error
+          path: site/
+
+      - name: Install lftp
+        if: env.FTP_HOST != '' && env.FTP_USER != '' && env.FTP_PASSWORD != '' && github.event_name != 'pull_request' && inputs.mirror != 'skip'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      # Fail fast, and say why. A refused login is not a transient fault, but
+      # lftp treats it as one: it retries the 530 the way it would retry a
+      # dropped connection, and writes the reason to a status line that never
+      # reaches a log without a terminal. All that survives is `max-retries
+      # exceeded`, minutes later — which reads as a broken host or a blocked
+      # runner. On the flasher, on 2026-08-02, it was neither: it was the
+      # password.
+      #
+      # So: one attempt, with the protocol dialogue on stdout, before the
+      # mirror below spends its retries on a reply it will then swallow.
+      # `debug 3` prints that dialogue; the password does not appear in the
+      # clear, because the runner redacts the secret wherever it occurs.
+      #
+      # The listing is the second half, and it matters more here than on the
+      # website: this site belongs to a subdomain, so the login landing in the
+      # right directory is a property of the host account that no commit in
+      # this repository can guarantee.
+      - name: Check the FTP login
+        if: env.FTP_HOST != '' && env.FTP_USER != '' && env.FTP_PASSWORD != '' && github.event_name != 'pull_request' && inputs.mirror != 'skip'
+        env:
+          LFTP_PASSWORD: ${{ secrets.WEBHOST_FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          lftp -c "
+            debug 3;
+            set cmd:fail-exit true;
+            set ftp:ssl-force true;
+            set ftp:ssl-protect-data true;
+            set ssl:verify-certificate true;
+            set net:max-retries 1;
+            set net:timeout 20;
+            open --env-password -u '${FTP_USER}' '${FTP_HOST}';
+            cls -1 '${REMOTE_DIR}';
+            bye
+          "
+
+      # One pass, and deliberately no --ignore-time — same choice as the
+      # website, opposite to the flasher.
+      #
+      # The flasher compares by size because it mirrors ~40 MB of firmware
+      # whose paths always change when the content does (versioned firmware
+      # names, hashed asset filenames), so a size-only comparison cannot miss
+      # anything. Neither half holds for a docs site: MkDocs writes every page
+      # to a fixed path, and prose edits change bytes in place. An edit that
+      # happens to leave the byte count unchanged — a date bumped from
+      # 2026-07-29 to 2026-07-30, a word swapped for one of equal length — is
+      # exactly the kind of thing a changelog does, and --ignore-time would
+      # skip it silently.
+      #
+      # The cost of the safe choice: MkDocs regenerates every file on every
+      # build, so every local file is newer than its remote copy and the whole
+      # site re-uploads each run. That is ~13 MB today, most of it screenshots
+      # under assets/. If that ever becomes the slow part, the fix is to stop
+      # rewriting unchanged files, not to compare by size.
+      #
+      # --delete removes pages that no longer exist in the build. It is safe
+      # only because the FTP login cannot see anything outside this site's own
+      # document root. WARNING: if the account's root holds anything not
+      # produced by `mkdocs build` — another subdomain, an old install — this
+      # deletes it. Run once with mirror set to `dry-run` after any change to
+      # the account before trusting it.
+      - name: Mirror to the web host
+        if: env.FTP_HOST != '' && env.FTP_USER != '' && env.FTP_PASSWORD != '' && github.event_name != 'pull_request' && inputs.mirror != 'skip'
+        env:
+          LFTP_PASSWORD: ${{ secrets.WEBHOST_FTP_PASSWORD }}
+          DRY_RUN: ${{ inputs.mirror == 'dry-run' && '--dry-run' || '' }}
+        run: |
+          set -euo pipefail
+
+          lftp -c "
+            set cmd:fail-exit true;
+            set ftp:ssl-force true;
+            set ftp:ssl-protect-data true;
+            set ssl:verify-certificate true;
+            set net:max-retries 3;
+            set net:timeout 20;
+            open --env-password -u '${FTP_USER}' '${FTP_HOST}';
+            mirror --reverse --delete --parallel=4 --verbose \
+              site/ '${REMOTE_DIR}' ${DRY_RUN};
+            bye
+          "
+
+      - name: Note the deployment
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          if [ -z "${FTP_HOST}" ] || [ -z "${FTP_USER}" ] || [ -z "${FTP_PASSWORD}" ]; then
+            {
+              echo "The site was built but **not uploaded** — web-host credentials are incomplete."
+              echo
+              echo "| Secret | Set |"
+              echo "|---|---|"
+              echo "| \`WEBHOST_FTP_HOST\` | $([ -n "${FTP_HOST}" ] && echo yes || echo '**no**') |"
+              echo "| \`WEBHOST_FTP_USER\` | $([ -n "${FTP_USER}" ] && echo yes || echo '**no**') |"
+              echo "| \`WEBHOST_FTP_PASSWORD\` | $([ -n "${FTP_PASSWORD}" ] && echo yes || echo '**no**') |"
+            } >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ inputs.mirror }}" = "skip" ]; then
+            echo "Mirroring was skipped for this run." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ inputs.mirror }}" = "dry-run" ]; then
+            echo "Dry run against \`${FTP_HOST}:${REMOTE_DIR}\` — nothing was uploaded." \
+              >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Mirrored to \`${FTP_HOST}:${REMOTE_DIR}\`." >> "$GITHUB_STEP_SUMMARY"
+          fi
