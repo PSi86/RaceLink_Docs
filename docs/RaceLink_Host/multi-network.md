@@ -65,8 +65,11 @@ for stranded devices.
 * **Bind state** per attached gateway: `pending`, `bound`,
   `conflict`, or `unbound`. The bind state machine inspects
   every gateway as it attaches. The bind wizard auto-opens
-  for `conflict` / `unbound` only — the broader
-  SetupChangeAssistant is operator-triggered (see
+  for `conflict` only; an `unbound` (unexpected) gateway is
+  surfaced non-blockingly by the amber
+  [unexpected-gateway bar](#detecting-and-assigning-gateways)
+  and assigned through the **Gateway Assign** dialog. The
+  broader SetupChangeAssistant is operator-triggered (see
   [Reconnect banner](#per-network-reconnect-banner) below).
 * **RF state** per attached gateway: `IDLE`, `TX`, `RX_WINDOW`,
   `RX`, `ERROR`, or `UNKNOWN`. Mirrored from the gateway's
@@ -129,31 +132,53 @@ channel change that diverges from what the gateway is broadcasting
 prompts an [RF migration](#rf-migration)); **Delete network** removes
 the selected one.
 
-## Create a network
+## Detecting and assigning gateways
 
-The flow for creating a fresh network starts from the
-**GatewayBindWizard** when an unknown gateway attaches:
+A gateway that attaches but matches no configured network
+lands in state `unbound`. Instead of stealing the screen with
+a modal, the host surfaces it for an explicit operator
+decision.
 
-1. Plug a previously-unknown gateway into the host's USB port.
-2. The wizard auto-opens with state `unbound` once the gateway's
-   identity reaches the host (~1–2 s after plug). It shows the
-   `ident_mac` and the RF settings the gateway is broadcasting
-   on.
-3. Pick **"Create a new network for this gateway"**. The form
-   inline:
-     * **Name** — free-text label ("Pit-Lane", "Default", …).
-     * **Region** — `EU868` / `US915` / whatever the host's
-       channel table carries.
-4. The network is created with `rf_config` seeded from the
-   gateway's reported settings, the transport is bound to it,
-   and the SSE `gateway_bound` event closes the dialog.
+**Restart-free detection.** Plugging in a new (or swapped)
+gateway no longer needs a host restart. The header's **Scan
+Gateways** button re-enumerates the USB ports and attaches any
+gateway it finds on a free port — including ones bound to no
+network. (Gateways the host already expects but lost are also
+picked up automatically by the 5 s reconnect tracker; see the
+[reconnect banner](#per-network-reconnect-banner).)
 
-The other unbound-flow option, **"Bind to an existing
-network"**, is the hardware-swap path — pick an existing
-network and the new ident_mac takes over its binding. If the
-existing network's persisted `rf_config` disagrees with the
-new gateway's NVS, the bind wizard immediately re-opens in
-**`conflict`** mode so you can resolve.
+**Unexpected-gateway bar.** Any `unbound` gateway raises a
+non-blocking **amber bar** below the header listing each
+gateway's `ident_mac` and the RF settings it is broadcasting
+on. Click **Assign…** to open the **Gateway Assign** dialog.
+
+**Gateway Assign dialog.** One editable row per unexpected
+gateway — so a single-gateway swap and a whole multi-gateway
+setup change share the same flow. Per row pick one of:
+
+* **Create a new network** — name + region; `rf_config` is
+  seeded server-side from what the gateway is broadcasting.
+* **Replace the gateway of "&lt;network&gt;"** — the guided
+  hardware-swap. Networks whose bound gateway is currently
+  missing ("orphaned") are listed first and pre-selected 1:1,
+  so re-mapping the same nodes onto new gateways is the default
+  one-click path.
+* **Bind to "&lt;network&gt;"** — take over any other RF
+  network's binding.
+
+Hit **Assign** to fan the choices out (one
+`create_network` / `rebind` per row). If a chosen network's
+persisted `rf_config` disagrees with the gateway's NVS, that
+gateway flips to **`conflict`** and the bind wizard opens next
+so you can [resolve](#conflict-resolution).
+
+**RF vs Ethernet compatibility.** Only **RF** networks are
+offered as rebind / replace targets — Ethernet networks run
+over the host NIC and carry no `gateway_mac`, so a LoRa gateway
+can never drive one. The server enforces this too (a rebind
+onto an Ethernet network is rejected), and the host has no
+finer per-band capability data: any RF gateway is treated as
+eligible for any RF network.
 
 ## Conflict resolution
 
@@ -272,7 +297,7 @@ combines the two state machines via colour:
 | `bound` | `ERROR` | red | Gateway reported a fault. |
 | `bound` | `UNKNOWN` | grey | No spontaneous state event yet — click ↻ to query. |
 | `conflict` | — | amber border | Bind wizard wanted: RF config disagrees with the network. |
-| `unbound` | — | red border | No matching network — operator must create or rebind. |
+| `unbound` | — | red border | No matching network — assign it from the [unexpected-gateway bar](#detecting-and-assigning-gateways). |
 | `pending` | — | grey | Mid-handshake, or last GET_RF_CONFIG didn't reply. |
 
 The label inside each pill is the network name (`Pit-Lane`,
@@ -288,9 +313,11 @@ pill is still grey but you want confirmation it's actually
 back on the wire.
 
 A `⚠ Pair…` button appears in the header whenever any
-gateway is in `conflict` or `unbound` — clicking it re-opens
-the bind wizard for the affected gateway without needing a
-USB reconnect.
+gateway is in `conflict` — clicking it re-opens the bind
+wizard for the affected gateway without needing a USB
+reconnect. (`unbound` gateways are handled by the
+[unexpected-gateway bar](#detecting-and-assigning-gateways), not
+this button.)
 
 ## Per-network reconnect banner
 
@@ -341,7 +368,8 @@ USB flicker. The assistant is now reached via:
 
 * The reconnect-banner's **Open Pair Assistant** button (covers
   the missing-transport case),
-* The header's `⚠ Pair…` button (covers `conflict` / `unbound`),
+* The header's `⚠ Pair…` button (covers `conflict`; `unbound`
+  gateways route to the Gateway Assign dialog),
 * The host-settings menu (operator-driven inspection at any time).
 
 The **Pair Assistant** front-end of the assistant walks the four
@@ -380,7 +408,8 @@ Surfaced diff categories:
   plugged the cable in and don't want to wait for the next
   5s tick).
 * **Unknown gateway** — an attached gateway whose ident_mac
-  doesn't match any network. Open the bind wizard.
+  doesn't match any network. Opens the
+  [Gateway Assign dialog](#detecting-and-assigning-gateways).
 * **RF mismatch** — bind state is `conflict`. Open the bind
   wizard.
 * **Devices on stale RF** — at least one device's

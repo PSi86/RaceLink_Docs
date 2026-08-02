@@ -268,6 +268,35 @@ pre-built binaries, so that gap is now closed.
   release-name gate always reports a mismatch. Gate detail:
   [`reference/wled-ota-gates.md`](reference/wled-ota-gates.md).
 
+## 2026-06-22 — Gateway handling: restart-free detection + assign flow
+
+### Added
+- **Scan Gateways.** A header button that re-enumerates the USB ports
+  on demand and attaches any gateway on a free port — so plugging in a
+  new or swapped gateway no longer needs a host restart.
+- **Unexpected-gateway bar + Gateway Assign dialog.** An `unbound`
+  gateway now raises a non-blocking amber bar instead of auto-popping a
+  modal. Its **Assign…** button opens a dialog with one row per
+  unexpected gateway and, per row, the choice to create a new network,
+  **replace the gateway of an "orphaned" network** (the network whose
+  bound gateway went missing — pre-selected for a one-click
+  hardware-swap), or bind to any other RF network. Multiple gateways are
+  assigned in one pass, so re-mapping a whole multi-gateway setup onto
+  new hardware is a single flow. See
+  [Detecting and assigning gateways](RaceLink_Host/multi-network.md#detecting-and-assigning-gateways).
+
+### Changed
+- **Bind wizard auto-opens for `conflict` only.** Unexpected (`unbound`)
+  gateways are routed to the new assign flow; the header `⚠ Pair…`
+  button and the SetupChangeAssistant's unknown-gateway action follow
+  the same split.
+
+### Fixed
+- **RF gateway can no longer be bound to an Ethernet network.** The
+  rebind path now rejects a cross-kind bind on the server, and the
+  network pickers only list RF networks — an Ethernet network runs over
+  the host NIC and has no gateway to take over.
+
 ## 2026-06-03 — Startblock group streaming + multi-gateway discovery/IDENTIFY routing + Heltec Wireless Paper
 
 Three threads landed together: the starting-block scene action now
