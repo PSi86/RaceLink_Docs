@@ -82,6 +82,11 @@ This layout combines the usermod source itself with the hardware-specific Platfo
 
 ## Supported hardware profiles
 
+> For the boards themselves — which product each profile targets, who
+> makes it, and the complete pin map with the function of every GPIO —
+> see [Supported hardware](../reference/hardware.md) §"Nodes". This
+> section lists the build profiles.
+
 The repository currently includes the following build profiles:
 
 - `RaceLink_Node_v1_c3_ct62.platformio_override.ini`

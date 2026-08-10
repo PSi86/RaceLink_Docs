@@ -6,6 +6,9 @@ backs the narrative docs.
 
 * [**Glossary**](../glossary.md) — canonical terminology used across
   every other doc.
+* [**Supported hardware**](hardware.md) — the gateway and node boards
+  RaceLink ships builds for: manufacturers, per-board pin maps with
+  the function of every GPIO, and what cannot be changed in software.
 * [**Wire protocol**](wire-protocol.md) — packet headers, opcode
   bodies, per-direction rules, framing, gateway state machine.
 * [**Opcodes (CONTROL / OFFSET / SYNC)**](opcodes.md) —
