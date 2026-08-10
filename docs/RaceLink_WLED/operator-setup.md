@@ -367,10 +367,26 @@ LAN. Save. The node reboots into AP+STA: it advertises
 
 ## Physical button (boot/user button)
 
-RaceLink WLED nodes built on HT-CT62 / similar ESP32-Cx boards
-expose a single physical push button on GPIO 0 (the SoC boot
-button). The usermod replaces WLED's default short/long/double
-button mapping with the gestures below.
+RaceLink WLED nodes expose a single physical push button — the SoC's
+boot button. Which GPIO that is depends on the SoC: **GPIO 9** on the
+ESP32-C3 (`RaceLink_Node_v1_c3_ct62`), **GPIO 0** on every ESP32-S2 and
+ESP32-S3 profile. Per-board numbers are in
+[`../reference/hardware.md`](../reference/hardware.md).
+
+The usermod does not extend WLED's button handling — it **replaces** it.
+`handleButton()` returns `true` for this button, so upstream
+`button.cpp` skips its own press-duration logic, and the gesture state
+machine below runs from the usermod's main loop instead. Clicks are
+polled directly at loop rate because WLED's dispatch throttles fast
+multi-tap.
+
+!!! warning "The stock WLED long-press gestures are inert"
+    Every build profile compiles in `WLED_LONG_AP=5000` (5 s hold →
+    open AP) and `WLED_LONG_FACTORY_RESET=15000`. Both sit inside the
+    block that the override skips, so **neither ever fires** on a
+    RaceLink node. The AP is a three-click (below), and there is no
+    button gesture for factory reset — see [§"Factory reset"](#factory-reset)
+    for the paths that do work.
 
 | Gesture | Action | Master-quiet gate? |
 |---|---|---|
