@@ -77,6 +77,9 @@ interpret a filename.
 | `WirelessStickV3-ESP32S3` | Heltec Wireless Stick V3 — ESP32-S3 + SX1262, 0.49″ 64×32 OLED |
 | `HeltecWiFiLoRa32V4-ESP32S3` | Heltec WiFi LoRa 32 V4 — ESP32-S3 + SX1262, 0.96″ 128×64 OLED |
 
+Manufacturer links and the full pin map for both boards are in
+[`reference/hardware.md`](reference/hardware.md).
+
 So the application image for the first board is
 `WirelessStickV3-ESP32S3-0.1.7-ota.bin`.
 
@@ -114,9 +117,9 @@ Repeating both in thirty filenames is what made them unreadable.
     ESP32-C3 does not boot, and the radio pin map, LED pin map and
     chip family are all compile-time. Match the `<env>` in the
     filename to your board before you flash anything. The per-profile
-    hardware detail is in
-    [`RaceLink_WLED/README.md`](RaceLink_WLED/README.md)
-    §"Supported hardware profiles".
+    hardware detail — which board each `<env>` targets, who makes it and
+    how it is wired — is in
+    [`reference/hardware.md`](reference/hardware.md) §"Nodes".
 
 !!! warning "The published binaries start on 867.7 MHz — but the frequency is configurable"
     Every shipped profile compiles in `RACELINK_FREQ_HZ=867700000`

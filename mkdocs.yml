@@ -169,6 +169,7 @@ nav:
   - Reference:
       - reference/index.md
       - Glossary: glossary.md
+      - Supported hardware: reference/hardware.md
       - Wire protocol: reference/wire-protocol.md
       - Opcodes (CONTROL / OFFSET / SYNC): reference/opcodes.md
       - Region & Channels: reference/channels.md

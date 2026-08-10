@@ -55,8 +55,10 @@ section by section.
    gateway, identify it on the host, OLED indicators.
 5. [`RaceLink_WLED/operator-setup.md`](RaceLink_WLED/operator-setup.md) — pair a node, factory
    reset, default Wi-Fi AP and OTA password.
-6. [`RaceLink_WLED/README.md`](RaceLink_WLED/README.md) — pick the right build profile
-   for your hardware.
+6. [`reference/hardware.md`](reference/hardware.md) — which boards
+   RaceLink supports, where to buy them, and how each one is wired;
+   [`RaceLink_WLED/README.md`](RaceLink_WLED/README.md) if you want to
+   build the matching profile yourself.
 7. [`RaceLink_RH_Plugin/operator-setup.md`](RaceLink_RH_Plugin/operator-setup.md) — operator view
    inside RotorHazard if you run the plugin.
 8. [`troubleshooting.md`](troubleshooting.md) — single index of

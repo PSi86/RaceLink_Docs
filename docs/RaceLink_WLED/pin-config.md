@@ -51,38 +51,47 @@ after a factory reset.
 
 ### Radio control pins (`pins`)
 
-| Pin   | HT-CT62 (`v1_c3_ct62`) | RaceLink Node v3 S2 (`v3_s2_llcc68`) | RaceLink Node v3 S2 + ePaper (`v3_s2_llcc68_epaper`) | RaceLink Node v4 S3 (`v4_s3_llcc68`) |
-|-------|------------------------|--------------------------------------|------------------------------------------------------|--------------------------------------|
-| SCK   | 10                     | 10                                   | 10                                                   | 10                                   |
-| MISO  | 6                      | 6                                    | 6                                                    | 6                                    |
-| MOSI  | 7                      | 7                                    | 7                                                    | 7                                    |
-| NSS   | 8                      | 8                                    | 8                                                    | 8                                    |
-| DIO1  | 3                      | 3                                    | 3                                                    | 3                                    |
-| BUSY  | 4                      | 4                                    | 4                                                    | 4                                    |
-| RST   | 5                      | 5                                    | 5                                                    | 5                                    |
+| Pin   | HT-CT62 (`v1_c3_ct62`) | Node v3 S2 (`v3_s2_llcc68`) | Node v3 S2 + ePaper (`v3_s2_llcc68_epaper`) | Node v4 S3 (`v4_s3_llcc68`) | Heltec Wireless Paper (`v6_s3_heltec_wpaper`) |
+|-------|------------------------|-----------------------------|---------------------------------------------|-----------------------------|-----------------------------------------------|
+| SCK   | 10                     | 6                           | 6                                           | 6                           | 9                                             |
+| MISO  | 6                      | 5                           | 5                                           | 5                           | 11                                            |
+| MOSI  | 7                      | 4                           | 4                                           | 4                           | 10                                            |
+| NSS   | 8                      | 3                           | 3                                           | 3                           | 8                                             |
+| DIO1  | 3                      | 8                           | 8                                           | 8                           | 14                                            |
+| BUSY  | 4                      | 9                           | 9                                           | 9                           | 13                                            |
+| RST   | 5                      | 7                           | 7                                           | 7                           | 12                                            |
 
-> The defaults match HT-CT62 (ESP32-C3 + SX1262) wiring; per-target
-> profiles override individual values via `-D RACELINK_PIN_*=...` in
-> their `platformio_override.ini` if a board needs a different pin.
-> Check the relevant build profile in
+> The **fallback** defaults compiled into `racelink_wled.h` match HT-CT62
+> (ESP32-C3 + SX1262) wiring — the `v1_c3_ct62` column above. Every other
+> profile overrides them via `-D RACELINK_PIN_*=...` in its
+> `platformio_override.ini`. Check the relevant build profile in
 > [`build_profiles/`](https://github.com/PSi86/RaceLink_WLED/tree/main/build_profiles)
 > for the authoritative numbers if you suspect a mismatch.
+>
+> `RaceLink_Node_v5_s3_eth` has no radio; its W5500 pins live in
+> `eth_pins` — see
+> [`../RaceLink_Host/ethernet-networks.md`](../RaceLink_Host/ethernet-networks.md).
 
 ### ePaper bus and control pins (`epaper_pins`)
 
-Only present when the firmware was built with
-`-D RACELINK_EPAPER` (currently the
-`v3_s2_llcc68_epaper` profile).
+Only present when the firmware was built with `-D RACELINK_EPAPER` — the
+`v3_s2_llcc68_epaper` and `v6_s3_heltec_wpaper` profiles.
 
-| Pin  | Default |
-|------|---------|
-| SCK  | 12      |
-| MISO | -1 *(unused)* |
-| MOSI | 11      |
-| CS   | 10      |
-| DC   | 9       |
-| RST  | 46      |
-| BUSY | 3       |
+| Pin  | Node v3 S2 + ePaper (`v3_s2_llcc68_epaper`) | Heltec Wireless Paper (`v6_s3_heltec_wpaper`) |
+|------|---------------------------------------------|-----------------------------------------------|
+| SCK  | 13                                          | 3                                             |
+| MISO | -1 *(unused)*                               | -1 *(unused)*                                 |
+| MOSI | 12                                          | 2                                             |
+| CS   | 14                                          | 4                                             |
+| DC   | 15                                          | 5                                             |
+| RST  | 16                                          | 6                                             |
+| BUSY | 17                                          | 7                                             |
+
+The v6 additionally gates the panel's power rail on **`VEXT` = GPIO 45,
+active LOW**; the v3 panel is always powered. The panel driver class is
+compile-time (`GDEY037T03` by default, `RACELINK_EPAPER_PANEL_E0213A367`
+on the v6, `_FC1` for the other panel Heltec ships) and is **not**
+runtime-configurable.
 
 The ePaper SPI bus is dedicated (HSPI on supported MCUs), separate
 from the radio bus, so SCK/MOSI/CS may freely overlap with the radio
@@ -132,6 +141,9 @@ output-capable pin set.
 
 ## Related pages
 
+* [Supported hardware](../reference/hardware.md) — the board catalogue
+  these defaults belong to, plus the LED, button, battery and Ethernet
+  pins this page does not cover.
 * [README — building RaceLink WLED firmware](README.md) — flashing
   and build profiles.
 * [Operator setup](operator-setup.md) — pairing, recovery, factory

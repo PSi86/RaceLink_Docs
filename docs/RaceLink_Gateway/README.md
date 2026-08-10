@@ -61,9 +61,20 @@ RaceLink_Gateway/
 
 ## Hardware and build target
 
-The current `platformio.ini` defines a single PlatformIO environment:
+> For the supported gateway boards themselves — manufacturer links, the
+> complete pin map with the function of every GPIO, and the buy-time
+> constraints — see
+> [Supported hardware](../reference/hardware.md) §"Gateways". This
+> section covers the build side only.
 
-- `WirelessStickV3-ESP32S3`
+The current `platformio.ini` defines two PlatformIO environments:
+
+- `WirelessStickV3-ESP32S3` — Heltec Wireless Stick V3 (0.49″ 64×32 OLED)
+- `HeltecWiFiLoRa32V4-ESP32S3` — Heltec WiFi LoRa 32 V4 (0.96″ 128×64 OLED)
+
+Both share the `[common]` section — same ESP32-S3 target, same radio and
+OLED pin map — and differ only in the OLED panel geometry, plus the
+`ARDUINO_USB_CDC_ON_BOOT=1` flag the V4 needs for its native USB.
 
 The configuration is currently based on an **ESP32-S3** target and includes:
 
