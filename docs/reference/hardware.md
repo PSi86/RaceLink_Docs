@@ -126,10 +126,19 @@ Same seven signals on every radio profile; only the GPIO numbers differ.
 | `BTNPIN` | Mode / factory-reset button | 9 | 0 | 0 | 0 |
 | battery ADC | Battery voltage sense | 0 | 1 | 1 | 1 |
 
-Every profile defaults to **WS2812 RGB, GRB order, 100 pixels** per bus,
-a **5 s** long-press for the WiFi AP and **15 s** for factory reset. The
-battery divider multiplier is `11.2` everywhere except v1, which uses
-the ESP32 default.
+Every profile defaults to **WS2812 RGB, GRB order, 100 pixels** per bus.
+The battery divider multiplier is `11.2` everywhere except v1, which
+uses the ESP32 default.
+
+!!! warning "The button does not do what the WLED build flags suggest"
+    Every profile compiles in WLED's stock `WLED_LONG_AP=5000` and
+    `WLED_LONG_FACTORY_RESET=15000`, but **neither fires**. The usermod's
+    `handleButton()` returns `true` for this button, which makes
+    upstream `button.cpp` skip its own press-duration logic entirely, and
+    the usermod runs its own gesture state machine instead: the Wi-Fi AP
+    is a **three-click**, press-and-hold fades brightness, and a
+    five-click toggles Headless Mode. The full gesture table is in
+    [`RaceLink_WLED/operator-setup.md`](../RaceLink_WLED/operator-setup.md#physical-button-bootuser-button).
 
 !!! warning "The v6 LED pins are placeholders"
     GPIO 47/48 are free, output-capable S3 pins picked so they collide
