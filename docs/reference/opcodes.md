@@ -829,27 +829,27 @@ re-saved). Subsequent boots are silent.
 
 ## Putting it together — the airtime budget
 
-LoRa airtime at SF7/250 kHz/CR4:5 is roughly **6 ms per 10 bytes
-of payload**. A typical race-start scene:
+At SF7/125 kHz/CR4:5 a small packet takes **about 41 ms** of airtime,
+and every further 3 to 4 bytes add 5 ms. Each packet carries a 7-byte
+header in front of the body. A typical race-start scene:
 
 | Wire op | Body | Estimated airtime |
 |---|---:|---:|
-| 1× `OPC_OFFSET(linear, broadcast)` | 6 B | 8 ms |
-| 1× broadcast `OPC_CONTROL(arm)` | 5 B | 8 ms |
-| 1× 5-byte `OPC_SYNC` | 5 B | 8 ms |
-| **Total** | | **≈ 24 ms airtime** |
+| 1× `OPC_OFFSET(linear, broadcast)` | 6 B | 46 ms |
+| 1× broadcast `OPC_CONTROL(arm)` | 5 B | 41 ms |
+| 1× 5-byte `OPC_SYNC` | 5 B | 41 ms |
+| **Total** | | **≈ 129 ms airtime** |
 
-Plus host-side overhead (LBT random backoff, USB framing, runner
-dispatch) — typically 30–50 ms of wall clock per packet. So the
-above scene runs in ~150 ms wall clock, with 24 ms of actual
-airtime.
+Plus about 12 ms per packet for USB and the gateway, see
+[Wire timing](wire-timing.md). So the above scene runs in about 165 ms
+wall clock, with 129 ms of actual airtime.
 
 The **cost-estimator badge** in the scene editor shows the
 estimated airtime per action and the scene total. After a
 successful run, the badge also shows the *measured* wall-clock
 duration. The two are not directly comparable — the delta is the
-overhead — but a sustained 10× ratio means something is wrong
-(slow USB, retry storm, etc.).
+overhead — but a scene that regularly takes a multiple of its
+estimate means something is wrong (slow USB, retry storm, etc.).
 
 For tuning, see
 [`wire-protocol.md`](../reference/wire-protocol.md) §"USB latency tuning".

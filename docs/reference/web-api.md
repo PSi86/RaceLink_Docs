@@ -1021,9 +1021,9 @@ Projected wire cost for a saved scene (packets, bytes, airtime).
 ```jsonc
 {
   "ok": true,
-  "total":      { "packets": 12, "bytes": 192, "airtime_ms": 740, "wall_clock_ms": 760 },
+  "total":      { "packets": 12, "bytes": 192, "airtime_ms": 556.0, "wall_clock_ms": 700.0 },
   "per_action": [
-    { "packets": 1, "bytes": 16, "airtime_ms": 60, "wall_clock_ms": 60, "detail": {} },
+    { "packets": 1, "bytes": 16, "airtime_ms": 46.3, "wall_clock_ms": 58.3, "detail": {} },
     /* ... */
   ],
   "lora": { /* see editor-schema */ }

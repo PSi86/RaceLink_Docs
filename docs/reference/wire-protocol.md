@@ -24,7 +24,7 @@ bug.
 +------------------+
 |     Gateway      |  ESP32 + SX1262
 +------------------+
-        | LoRa SX1262, SF7/250 kHz/CR4:5 default
+        | LoRa SX1262, SF7/125 kHz/CR4:5 default
 +------------------+
 |   WLED node(s)   |
 +------------------+

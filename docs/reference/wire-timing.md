@@ -25,7 +25,7 @@ shorthand for the breakdown.
 |--------|--------------------------------------------------------------------------------------------|----------------------------------|-------|
 | `build`| Frame assembly (`bytes([type_full]) + recv3 + body`) and acquiring `_tx_outcome_cv`.       | ~30 µs                           | Pure Python; sub-millisecond on a Pi 4. |
 | `write`| `ser.write(frame)` followed by `ser.flush()`.                                              | ~1.4 – 2.7 ms                    | USB-CDC submission + kernel flush. Linux honours `set_low_latency_mode(True)` on FTDI/CP210x; ESP32-S3 native CDC uses the URB poll defined by the device's `bInterval`. |
-| `wait` | `Condition.wait_for(TX_DONE)` — covers the gateway service-loop pickup, radio mode-switch, LoRa airtime, TX_DONE interrupt, USB return, and the host RX-reader wakeup. | LoRa airtime + ~14 ms gateway/USB overhead | Dominant component. |
+| `wait` | `Condition.wait_for(TX_DONE)` — covers the gateway service-loop pickup, radio mode-switch, LoRa airtime, TX_DONE interrupt, USB return, and the host RX-reader wakeup. | LoRa airtime + ~10 ms gateway/USB overhead | Dominant component. |
 | `txev` | `_emit_tx(TX_M2N)` — fires the listener fan-out (master state update, gateway-service hooks). | ~30 µs                         | All listeners use non-blocking `put_nowait` for SSE distribution. |
 | `outc` | `_emit_tx(TX_OUTCOME)` — final outcome event (SUCCESS / REJECTED / TIMEOUT / USB_ERROR).   | ~20 µs                           | Same fan-out path as `txev`. |
 
@@ -82,23 +82,22 @@ compared to the wire path.
 For SF7 / BW125 / CR4:5 / CRC-on / explicit-header / preamble = 8 sym,
 [`lora_airtime_ms`](https://github.com/PSi86/RaceLink_Host/blob/main/racelink/services/scene_cost_estimator.py)
 computes pure Time-on-Air. Subtracting from the observed `wait`
-isolates the per-packet wire overhead (USB submission, gateway radio
-setup, TX_DONE return).
+isolates the overhead inside `wait` (gateway pickup, radio setup,
+TX_DONE return).
 
-| Frame size                                     | Theoretical airtime | Observed `wait` | Per-packet overhead |
+| Frame size                                     | Theoretical airtime | Observed `wait` | Overhead in `wait`  |
 |------------------------------------------------|--------------------:|----------------:|--------------------:|
-| 9 B (Header7 + 2 B body, OPC_OFFSET tail)      | ~36 ms              | ~52 ms          | **~16 ms**          |
+| 9 B (Header7 + 2 B body, OPC_OFFSET tail)      | ~41 ms              | ~52 ms          | **~11 ms**          |
 | 12 B (Header7 + 5 B body, OPC_SYNC)            | ~41 ms              | ~52 ms          | **~11 ms**          |
-| 14 B (Header7 + 7 B body, OPC_OFFSET head)     | ~41 ms              | ~54 ms          | **~13 ms**          |
-| 28 B (Header7 + 21 B body, OPC_CONTROL)        | ~62 ms              | ~78 ms          | **~16 ms**          |
+| 14 B (Header7 + 7 B body, OPC_OFFSET head)     | ~46 ms              | ~54 ms          | **~8 ms**           |
+| 28 B (Header7 + 21 B body, OPC_CONTROL)        | ~67 ms              | ~78 ms          | **~11 ms**          |
 
-The mean per-packet wire overhead in this run is **~14 ms**, which sits
-~2 ms above the calibration constant baked into the cost estimator
+The mean overhead inside `wait` is **~10 ms** in this run. `write` adds
+~2 ms, so a whole send costs **~12.5 ms** on top of its airtime. That
+matches the calibration constant baked into the cost estimator
 (`WIRE_OVERHEAD_MS_PER_PACKET = 12.0` in
-`racelink/services/scene_cost_estimator.py`). The variance from packet
-to packet is small enough that the constant remains a reasonable
-predictor; recalibrate only after a hardware or firmware change that
-shifts the mean by more than ~3 ms.
+`racelink/services/scene_cost_estimator.py`). Recalibrate only after a
+hardware or firmware change that shifts the mean by more than ~3 ms.
 
 ## The estimator's two prediction columns
 
@@ -112,7 +111,7 @@ action and per scene total:
   should be compared.
 
 When eyeballing run results, always compare `actual` against
-`wall_clock_ms` (or add `N × 14 ms` to `airtime_ms` manually as a
+`wall_clock_ms` (or add `N × 12 ms` to `airtime_ms` manually as a
 quick mental check). Comparing `actual` against `airtime_ms` will
 always look like a regression — by construction, the wall-clock
 includes the wire overhead the airtime does not.
@@ -125,9 +124,10 @@ If the gateway, host hardware, or LoRa parameters change materially
 1. Re-instrument `_send_m2n` with per-stage timestamps (the WTIME
    labels above are the canonical breakdown).
 2. Run a representative scene 2–3 times and capture the per-packet
-   `wait` values for at least three frame sizes.
-3. Compute the per-packet overhead = `wait − lora_airtime_ms(frame)`
-   averaged across the captured packets.
+   `total` values for at least three frame sizes.
+3. Compute the per-packet overhead = `total − lora_airtime_ms(frame)`
+   averaged across the captured packets. `frame` is the 7-byte header
+   plus the body.
 4. Update `WIRE_OVERHEAD_MS_PER_PACKET` in
    `racelink/services/scene_cost_estimator.py` with the new mean.
 5. Run `pytest tests/test_scene_cost_estimator.py` — at least one
