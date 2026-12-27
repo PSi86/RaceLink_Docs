@@ -148,7 +148,8 @@ Returned by `/api/groups`.
   "static": false,            // true for system groups (e.g. group 0)
   "dev_type": 0,              // capability filter (0 = mixed)
   "device_count": 3,
-  "caps_in_group": { "WLED": 3, "STARTBLOCK": 0 }
+  "caps_in_group": { "WLED": 3, "STARTBLOCK": 0 },
+  "lap_pct": null             // position on the lap in percent, or null
 }
 ```
 
@@ -631,6 +632,28 @@ Re-broadcast every device's stored `groupId` to the network
 
 **Response 200**: `{ "ok": true, "task": <task snapshot> }`.
 Task `meta` carries `{stage, index, total, addr, message, skipOffline}`.
+
+### `POST /api/groups/lap-positions`
+
+Store where groups stand on the lap, for
+[track effects](../glossary.md#track-effect) on a part of the lap. There
+is no control for this in the WebUI.
+
+**Request body**: group ids with their position in percent, 0 (at
+start/finish) up to but not including 100. `null` clears a position.
+Groups that are not named keep theirs.
+```jsonc
+{ "positions": { "1": 0, "2": 37.5, "5": null } }
+```
+
+As long as no group has a position, all groups with devices count as
+evenly spaced in the order of their ids. As soon as one has a position,
+only groups with a position belong to the track.
+
+**Response 200**: `{ "ok": true }`.
+
+**Errors**: 400 (`positions` missing or empty, invalid or static group,
+position out of range). Nothing is changed then.
 
 ---
 

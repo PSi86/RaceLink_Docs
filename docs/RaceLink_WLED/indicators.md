@@ -88,3 +88,12 @@ If a second indicator triggers while the first is still running,
 the active indicator's catalog values are simply replaced — the
 overlay keeps painting, just with the new colour/speed/duration.
 The underlying effect is unaffected either way.
+
+## Indicators and track effects
+
+[Track effects](../glossary.md#track-effect) use the same overlay, but
+follow the opposite rule. An indicator is a strobe, because an operator
+must not miss it. A track effect runs while pilots fly and is always soft.
+
+An active indicator hides a track effect. The track effect keeps running
+unseen, and its rest appears if the indicator ends first.

@@ -124,6 +124,27 @@ node. For older firmware, prefer state-machine effects
 [`RaceLink_Host/scene-authoring.md`](RaceLink_Host/scene-authoring.md)
 §"Working with offset mode".
 
+## Track effects
+
+### The start/finish gate does not light up in the pilot's colour
+
+* **Start/finish group** in RotorHazard's *RaceLink Track Effects* panel is
+  *Off*, or the gate is in another group.
+* The panel is missing: the RaceLink_Host version is too old.
+* RotorHazard reported that the gateway did not answer: its firmware is too
+  old. After the update, stage the race again.
+* The node's firmware is too old. A node that supports it has the row
+  **RaceLink Track FX** on WLED's *Info* page.
+* The gate's brightness is 0, or it shows realtime data.
+
+→ [`RaceLink_RH_Plugin/operator-setup.md`](RaceLink_RH_Plugin/operator-setup.md)
+§"The `rl_track_effects` panel".
+
+### The gate lights up white instead of in the pilot's colour
+
+The node did not receive the pilots' colours, for example because it was
+switched on after the race was staged. The next staging sends them again.
+
 ## WebUI
 
 ### "The whole UI freezes for 20–50 seconds after switching pages a few times in Chrome"

@@ -501,6 +501,23 @@ catalog row, the rendering model (frame-buffer overlay via
 [`indicators.md`](indicators.md). The wire-level packet is in
 [`../reference/wire-protocol.md` §`P_Indicate`](../reference/wire-protocol.md#p_indicate-status-indicator-overlay-opc_indicate-2-b-fixed).
 
+## Track effects
+
+During a race a node can mix a pilot's colour into its running effect for
+a moment. The tint fades in and out softly and ends by itself. The host
+decides which groups light up, when, how strongly and for how long; on the
+node there is nothing to set. In RotorHazard this lights the start/finish
+gate, see the
+[`rl_track_effects` panel](../RaceLink_RH_Plugin/operator-setup.md#the-rl_track_effects-panel).
+
+* The tint covers the main segment.
+* While the strip shows realtime data (DDP, E1.31 and the like), no tint
+  is drawn.
+* WLED's *Info* page shows the state in the row **RaceLink Track FX**, for
+  example `8 seat colours (table 3), 12 played`. `no seat colours` means
+  that the node has not received the pilots' colours since it was switched
+  on.
+
 ## Headless Mode
 
 A five-click on the boot/user button promotes the device to

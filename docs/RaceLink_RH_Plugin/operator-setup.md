@@ -15,7 +15,8 @@ The plugin imports the **same** RaceLink core and the **same**
 WebUI as standalone mode — it's not a fork, it's an adapter. What
 the plugin adds is a small surface inside RotorHazard's settings
 and run views, plus the ability to bind RotorHazard race events
-(race start, heat advance, finish) to RaceLink scenes.
+(race start, heat advance, finish) to RaceLink scenes. It can also light
+the start/finish gate in the colour of each pilot who arrives there.
 
 ---
 
@@ -23,8 +24,8 @@ and run views, plus the ability to bind RotorHazard race events
 
 RotorHazard hosts the plugin process. The plugin loads the
 `racelink-host` Python package, mounts the shared RaceLink WebUI at
-`/racelink`, and registers two RotorHazard UI panels (`rl_settings`
-and `rl_quickset`) plus a few ActionEffects (so that race events
+`/racelink`, and registers three RotorHazard UI panels (`rl_settings`,
+`rl_track_effects` and `rl_quickset`) plus a few ActionEffects (so that race events
 can fire RaceLink scenes / presets). The host owns the gateway in
 plugin mode — RotorHazard never opens the dongle.
 
@@ -94,6 +95,65 @@ These execute immediately when clicked — no follow-up dialog.
 The four quickbuttons are **static** — they're registered once on
 plugin load and never re-registered. State changes do not refresh
 them.
+
+---
+
+## The `rl_track_effects` panel
+
+**RaceLink Track Effects** in RotorHazard's *Settings* view. When a pilot
+reaches start/finish, the gate there takes on the pilot's colour for a
+moment. It is a soft tint in whatever the gate is showing, never a flash,
+so that it does not disturb pilots in flight. The colours are the ones
+RotorHazard uses for the race.
+
+It is **off** until you choose a group.
+
+### Setting it up
+
+1. Put the devices at start/finish into a group of their own.
+2. Choose this group as **Start/finish group**.
+3. Stage a race. This sends the pilots' colours to all devices.
+
+| Field | Label in RotorHazard | Default | Meaning |
+|---|---|---|---|
+| **`rl_fx_start_group`** | Start/finish group | Off | The devices that light up. *Off* sends nothing. |
+| **`rl_fx_strength`** | Tint strength (%) | 40 | How much of the pilot's colour is mixed in, 0 to 100. |
+| **`rl_fx_duration_ms`** | Tint duration (ms) | 1600 | Total time including fading in and out. The devices take at least 800 ms. |
+
+If you reorder groups, the setting stays with the chosen group. If you
+delete that group, the setting goes back to *Off* and RotorHazard shows a
+message.
+
+### What you see at the gate
+
+* **Several pilots close together:** the colour glides from one to the
+  next and does not go dark in between.
+* **White instead of a colour:** the device did not receive the colours,
+  for example because it was switched on after staging. The next staging
+  sends them again.
+* **A dark gate** glows dimly. At brightness 0 it stays dark.
+* **A new preset, scene or effect** ends the tint within half a second.
+* **A status [indicator](../RaceLink_WLED/indicators.md)** hides the tint.
+
+### What it needs
+
+| Component | Version | With an older version |
+|---|---|---|
+| This plugin | newer than v0.2.19 | The panel is missing. |
+| RaceLink_Host | newer than v0.1.9 | The panel is missing. |
+| Gateway firmware | newer than v0.1.10 | RotorHazard shows once that the gateway did not answer. No tints. |
+| Node firmware (RaceLink_WLED) | newer than v0.1.14 | This device does not light up. |
+
+An [Ethernet network](../RaceLink_Host/ethernet-networks.md) has no
+gateway and only needs the host and the nodes.
+
+### Radio time
+
+Each crossing takes one packet, about 46 ms at the default radio
+settings. With eight pilots on 30-second laps that is about 0.75 s per
+minute of racing. A channel with 1 % duty cycle allows 36 s per hour for
+everything the gateway sends, which is about 48 minutes of racing with
+these tints alone. See [Region & Channels](../reference/channels.md).
 
 ---
 
@@ -197,6 +257,7 @@ The full per-element matrix:
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | Panel `rl_settings` | ✓ | | | | | | |
 | Panel `rl_quickset` | ✓ | | | | | | |
+| Panel `rl_track_effects` | ✓ | | | | | | |
 | Field `rl_device_config` | ✓ | | ✓ | ✓ | | | |
 | Field `rl_groups_config` | ✓ | ✓ | | ✓ | | | |
 | Field `rl_assignToGroup` (dynamic) | ✓ | ✓ | | | | | |
@@ -204,6 +265,8 @@ The full per-element matrix:
 | Field `rl_quickset_group` (dynamic) | ✓ | ✓ | | | | | |
 | Field `rl_quickset_preset` (dynamic) | ✓ | | | | | ✓ | |
 | Field `rl_quickset_brightness` (static) | ✓ | | | | | | |
+| Field `rl_fx_start_group` (dynamic) | ✓ | ✓ | | | | | |
+| Fields `rl_fx_strength`, `rl_fx_duration_ms` (static) | ✓ | | | | | | |
 | Quickbutton `rl_btn_*` (static, all 4) | ✓ | | | | | | |
 | ActionEffect `gcaction` | ✓ | ✓ | | | | ✓ | |
 | Per-capability ActionEffects | ✓ | ✓ | ✓ | ✓ | | ✓ | |
@@ -212,7 +275,7 @@ The full per-element matrix:
 Reading the table: when the operator renames a group, the plugin
 fires the `GROUPS` scope. The plugin re-registers
 `rl_groups_config`, `rl_assignToGroup`, `rl_quickset_group`,
-`gcaction`, and the per-capability ActionEffects — but NOT the
+`rl_fx_start_group`, `gcaction`, and the per-capability ActionEffects — but NOT the
 quickbuttons, the device-config field, the brightness slider, or
 the scene-action.
 
@@ -235,7 +298,7 @@ Matrix".
    `onStartup` to this event.
 2. `onStartup` runs `discoverPort({})` — claims the gateway USB
    port with `exclusive=True`.
-3. The plugin registers the two panels and all ActionEffects
+3. The plugin registers the three panels and all ActionEffects
    (`FULL` scope).
 4. The plugin subscribes to the host's `on_persistence_changed`
    callback to receive scope tokens for selective refreshes.
@@ -302,7 +365,9 @@ Use the **shared WebUI** at `/racelink/` for setup:
 3. Author scenes — Scenes page in the WebUI.
 4. Bind events to scenes / actions — RotorHazard's settings UI,
    using the ActionEffects registered by the plugin.
-5. Optional: firmware update — OTA dialog in the shared WebUI.
+5. Optional: choose the start/finish group in the
+   [`rl_track_effects` panel](#the-rl_track_effects-panel).
+6. Optional: firmware update — OTA dialog in the shared WebUI.
 
 ### Race day
 
@@ -317,6 +382,8 @@ Use the **side panels** for the common operations:
   `rl_btn_set_defaults`.
 
 Race events fire automatically via the bindings configured pre-race.
+Staging a race also sends the pilots' colours if a start/finish group is
+chosen.
 
 ### Troubleshooting during a race
 

@@ -106,6 +106,8 @@ The ASCII-only constants are below; on USB they appear after the
 | `OPC_INDICATE` | `0x0C` | M2N | RESP_NONE | `P_Indicate` (2 B) | Short-lived status-indicator overlay; receivers expand via the shared catalog in `racelink_indicators.h`. Broadcast or unicast. |
 | `OPC_RF_CONFIG` | `0x0D` | M2N | `OPC_ACK` | `P_RfConfig` (12 B) | Push new LoRa RF settings to a node. Unicast-only — broadcast is firmware-forbidden (would brick every reachable node). Node validates, persists to NVS, ACKs, then reboots ~50 ms later onto the new settings. |
 | `OPC_GET_RF_CONFIG` | `0x0E` | M2N | same opcode N→M | `[reserved (1)]` → `P_RfConfig` (12 B) | Read-back of a node's current NVS RF settings. The reserved byte MUST be `0`; non-zero is a structurally invalid request (no reply, mirrors the `OPC_GET_CONFIG` unknown-option path). |
+| `OPC_SEAT_COLORS` | `0x0F` | M2N | RESP_NONE | variable (6..21 B) | The pilots' colours, sent before a race. Broadcast. |
+| `OPC_TRACK_FX` | `0x10` | M2N | RESP_NONE | `P_TrackFx` (7 B) | Soft overlay in a pilot's colour on a range of groups. Broadcast. |
 | `OPC_ACK` | `0x7E` | both | — | `ack body` (4 B) | Used as a reply only |
 
 `BODY_MAX` is 22 bytes; `OPC_CONTROL` is the first opcode that
@@ -579,6 +581,62 @@ the Network Manager dialog binds to; an Advanced-mode operator
 can also POST raw `rf_config` dicts to the host's
 `PUT /api/networks/{id}` endpoint to bypass the table.
 
+### `OPC_SEAT_COLORS` — the pilots' colours (variable, 6..21 B)
+
+```
+table (1) | first (1) | count (1) | count × [ R (1) | G (1) | B (1) ]
+```
+
+* `table` — number of the colour table, 0..15. The host raises it when a
+  colour changes. A new number empties the table on the node, so a node
+  that misses a packet knows which colours it lacks.
+* `first` — first seat in this packet, 0..15.
+* `count` — number of colours, 1..6. Eight seats take two packets.
+
+Nodes keep the colours in RAM only. A packet whose length does not match
+`count` is dropped.
+
+Reply: **none** (`RESP_NONE`). Always broadcast (`recv3 = FFFFFF`), to
+every group.
+
+### `P_TrackFx` — soft overlay in a pilot's colour (`OPC_TRACK_FX`, 7 B fixed)
+
+```
+seat (1) | tag (1) | fromGroup (1) | toGroup (1) | style (1) | level (1) | dur50ms (1)
+```
+
+| Field | Meaning |
+|---|---|
+| `seat` | Bits 0–3: seat, 0..15. Bits 4–7: number of the colour table the host means. |
+| `tag` | Counter per seat. A node plays each `(seat, tag)` once, so a repeated packet does nothing. |
+| `fromGroup`, `toGroup` | Range of group ids, both included, 1..254. `fromGroup > toGroup` wraps past 254 back to 1. Group 0 never matches. |
+| `style` | `TRACK_FX_TINT = 0`. A node ignores styles it does not know. |
+| `level` | Peak strength, 0..255. |
+| `dur50ms` | Total duration in steps of 50 ms. |
+
+The host decides everything. A node only checks whether its group lies in
+the range. The colour is mixed into the running effect in
+`handleOverlayDraw()`, like an [indicator](#p_indicate-status-indicator-overlay-opc_indicate-2-b-fixed),
+and the effect underneath is never touched. The tint ends by itself, so a
+lost packet costs one tint and never leaves a gate in a wrong state.
+
+The node keeps the tint soft, whatever the host sends:
+
+* The fade in takes a quarter of the duration, at least 300 ms and at
+  most 1 s. The fade out takes half of it, at least 500 ms and at most
+  2 s. The shortest tint therefore lasts 800 ms.
+* A new tint starts from the current colour and strength instead of from
+  dark.
+* If the node holds another colour table, or missed the packet with this
+  seat, it uses white rather than a wrong pilot's colour.
+* An accepted `OPC_PRESET` or `OPC_CONTROL` fades a running tint out
+  within 500 ms.
+
+`TrackFxStyle` is append-only. Track effects run while pilots fly, so
+every style has to be soft; strobes belong to `OPC_INDICATE`.
+
+Reply: **none** (`RESP_NONE`). Always broadcast (`recv3 = FFFFFF`).
+
 ### Other bodies
 
 `get_devices`, `set_group`, `status`, `stream`, `ack` body layouts
@@ -867,7 +925,8 @@ Every opcode has a `(direction, response)` rule in
 The host reads this rule to decide whether `send_*_and_wait` is
 applicable. Possible response policies:
 
-* `RESP_NONE` — fire and forget (broadcasts; `OPC_SYNC`; `OPC_OFFSET`).
+* `RESP_NONE` — fire and forget (broadcasts; `OPC_SYNC`; `OPC_OFFSET`;
+  `OPC_SEAT_COLORS`; `OPC_TRACK_FX`).
 * `RESP_ACK` — receiver replies with `OPC_ACK` (most M2N unicasts).
 * `RESP_SPECIFIC` — receiver replies with a specific opcode (e.g.
   `OPC_DEVICES` → `IDENTIFY_REPLY`).

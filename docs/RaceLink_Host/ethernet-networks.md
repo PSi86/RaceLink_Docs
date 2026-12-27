@@ -41,7 +41,8 @@ Ethernet network, because those layers only ever cared about a device's
 The same RaceLink wire opcodes travel over both: an Ethernet device
 speaks the **full opcode set** — discovery/status/preset plus
 `OPC_CONTROL`, `OPC_CONFIG` / `OPC_GET_CONFIG`, `OPC_SYNC`, `OPC_OFFSET`,
-`OPC_INDICATE`, `OPC_SET_GROUP` and streaming — with the same `groupId` /
+`OPC_INDICATE`, `OPC_SEAT_COLORS` / `OPC_TRACK_FX`, `OPC_SET_GROUP` and
+streaming — with the same `groupId` /
 broadcast semantics and the same MAC-based addressing, just framed in UDP
 datagrams instead of LoRa packets. (The LoRa-only `OPC_RF_CONFIG` PHY
 tuning has no Ethernet meaning and is rejected.)
@@ -153,7 +154,7 @@ It answers the **full opcode set** the firmware does: `IDENTIFY_REPLY`
 to discovery, telemetry on `OPC_STATUS`, applies `OPC_PRESET`, ACKs
 `OPC_SET_GROUP` / `OPC_CONFIG` / `OPC_STREAM`, replies to
 `OPC_GET_CONFIG`, and accepts `OPC_CONTROL` / `OPC_SYNC` / `OPC_OFFSET` /
-`OPC_INDICATE`. Run several instances with different `--mac` /
+`OPC_INDICATE` / `OPC_SEAT_COLORS` / `OPC_TRACK_FX`. Run several instances with different `--mac` /
 `--node-port` to emulate a small fleet. The host's end-to-end tests
 drive every one of these over loopback UDP against this mock.
 
@@ -164,7 +165,7 @@ drive every one of these over loopback UDP against this mock.
   W5500 hardware — the DHCP lease, discovery → control → sync against a
   live host, broadcast RX and reset timing still need an on-device pass.
 * **Full opcode parity (host + firmware + mock).** Control, config /
-  get-config, sync, offset, indicate, set-group and streaming travel over
+  get-config, sync, offset, indicate, track effects, set-group and streaming travel over
   UDP in addition to discovery/status/preset: the firmware's
   `handlePacket` is transport-agnostic, the host's `EthernetTransport`
   sends the full set, and the stdlib mock node answers it (so the host's

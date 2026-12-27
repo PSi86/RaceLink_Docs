@@ -152,6 +152,25 @@ catalog, rendering model, and preemption rules live in
 wire format is in
 [`reference/wire-protocol.md` §`P_Indicate`](reference/wire-protocol.md#p_indicate-status-indicator-overlay-opc_indicate-2-b-fixed).
 
+### Track effect
+
+A soft overlay in a pilot's colour on one or more gates while a race is
+running. The colour is mixed into the running effect, fades in and out and
+ends by itself. The host decides where, how strongly and for how long; the
+nodes only know the pilots' colours, which they get when a race is staged.
+Not an [indicator](#indicator), which is a strobe and signals a status.
+The RotorHazard plugin uses a track effect for the start/finish gate, see
+[`RaceLink_RH_Plugin/operator-setup.md`](RaceLink_RH_Plugin/operator-setup.md#the-rl_track_effects-panel).
+
+### Lap position
+
+Where a [group](#group) stands on the lap, in percent; 0 is start/finish.
+Stored with the group (`lap_pct`) and used for
+[track effects](#track-effect) on a part of the lap. Set through the
+[Web API](reference/web-api.md#post-apigroupslap-positions). Without any
+positions, all groups with devices count as evenly spaced in the order of
+their ids.
+
 ### Headless Mode
 
 An operating mode in which a single WLED node temporarily acts as the
@@ -376,6 +395,7 @@ The current set includes:
 `OPC_CONFIG`, `OPC_SYNC`, `OPC_STREAM`, `OPC_CONTROL`, `OPC_OFFSET`,
 `OPC_GET_CONFIG`, `OPC_HEADLESS` (Headless-Mode catalog trigger),
 `OPC_INDICATE` (status-indicator overlay),
+`OPC_SEAT_COLORS` / `OPC_TRACK_FX` (track effects),
 `OPC_RF_CONFIG` / `OPC_GET_RF_CONFIG` (per-node RF reconfiguration),
 plus `OPC_ACK` used as a reply only. See
 [`reference/wire-protocol.md`](reference/wire-protocol.md) §Opcodes for the full
@@ -432,6 +452,14 @@ short-lived indicator overlay from the shared catalog
 durationSec: u8 }`. `durationSec == 0` is a cancel signal (clears
 any active indicator without showing a new one). See
 [`reference/wire-protocol.md` §`P_Indicate`](reference/wire-protocol.md#p_indicate-status-indicator-overlay-opc_indicate-2-b-fixed).
+
+### `OPC_SEAT_COLORS` / `OPC_TRACK_FX`
+
+Wire opcodes (`0x0F` / `0x10`, M2N broadcast, no reply) behind the
+[track effects](#track-effect). `OPC_SEAT_COLORS` carries the pilots'
+colours before a race. `OPC_TRACK_FX` starts one tint on a range of group
+ids, with seat, strength and duration. See
+[`reference/wire-protocol.md` §`P_TrackFx`](reference/wire-protocol.md#p_trackfx-soft-overlay-in-a-pilots-colour-opc_track_fx-7-b-fixed).
 
 ### Property (`OPC_CONFIG`)
 

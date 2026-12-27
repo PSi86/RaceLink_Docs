@@ -14,6 +14,24 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 > in the maintainer-internal engineering ledger and never reaches
 > this file.
 
+## Unreleased — The start/finish gate in the pilot's colour
+
+### Added
+- **The start/finish gate lights up in the colour of the pilot who arrives
+  there.** It is a soft tint in the running effect, never a flash. Choose
+  the group, strength and duration in the new RotorHazard panel
+  *RaceLink Track Effects*. The function is off until you choose a group.
+  It needs the new host, gateway and node firmware. See
+  [the panel's description](RaceLink_RH_Plugin/operator-setup.md#the-rl_track_effects-panel).
+- **Track effects for integrations.** The host can play such a tint on any
+  groups or on a part of the lap. Groups can store their position on the
+  lap through `POST /api/groups/lap-positions`; there is no control for it
+  in the WebUI yet. See
+  [Track effects](RaceLink_Host/architecture.md#track-effects).
+- **Two new packets,** `OPC_SEAT_COLORS` (`0x0F`) and `OPC_TRACK_FX`
+  (`0x10`). Nothing existing changes. Nodes with older firmware ignore
+  them, gateways with older firmware do not forward them.
+
 ## Unreleased — EU channels inside one sub-band
 
 ### Changed

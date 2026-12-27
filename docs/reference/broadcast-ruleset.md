@@ -69,6 +69,8 @@ table is in [Per-opcode rules](#per-opcode-rules) below.
 | `OPC_STREAM` (0x07) | accept broadcast or unicast | none | `RESP_NONE` (streaming) | Stream RX-window sized by `isBroadcast3(recv3)` alone — see [Edge cases](#edge-cases-to-revisit). |
 | `OPC_CONTROL` (0x08) | accept broadcast or unicast | `groupMatch` + offset-mode gate | `RESP_NONE` | Same gate as `OPC_PRESET`. |
 | `OPC_OFFSET` (0x09) | accept broadcast or unicast | `groupMatch` applied | `RESP_NONE` | Stored as `pendingChange`; materialises on next CONTROL/PRESET when the gate aligns. |
+| `OPC_SEAT_COLORS` (0x0F) | accept broadcast or unicast (Host always broadcasts) | none — no `groupId` byte in body | `RESP_NONE` | Every node keeps the pilots' colours. |
+| `OPC_TRACK_FX` (0x10) | accept broadcast or unicast (Host always broadcasts) | **range** `fromGroup..toGroup` instead of `groupMatch` | `RESP_NONE` | See [Designed-in special cases](#designed-in-special-cases). |
 
 ## Combined accept matrix (`PRESET` / `CONTROL` / `OFFSET`) { #combined-accept-matrix }
 
@@ -112,7 +114,7 @@ allowed to land regardless of the current `E`.
 
 ## Designed-in special cases
 
-Three opcodes deviate from the "Stage 1 + groupMatch" pattern.
+These cases deviate from the "Stage 1 + groupMatch" pattern.
 They are **intentional**, not bugs.
 
 ### OPC_CONFIG — broadcast forbidden
@@ -145,6 +147,18 @@ fleet — is a deliberate operator choice exposed via the
 discovery panel's group selector, not a default. See
 [Roadmap](#roadmap) for the planned group-agnostic
 re-identification flow.
+
+### OPC_TRACK_FX — a range of groups
+
+A track effect names the first and the last group id, so one packet can
+reach several gates in a row. Both ends are included, and a range with
+`fromGroup > toGroup` wraps past 254 back to 1. Group 0 (Unconfigured)
+never matches, and 255 has no special meaning here: a range with 0 or 255
+as an end matches no device.
+
+If the groups an effect should reach are not consecutive, the Host sends
+one packet per run of consecutive ids. A group that is in use but not
+meant never lies inside a range.
 
 ### Single-device PRESET / CONTROL / OFFSET pinned rule { #single-device-pinned-rule }
 
