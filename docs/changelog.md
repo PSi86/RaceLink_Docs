@@ -14,6 +14,29 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 > in the maintainer-internal engineering ledger and never reaches
 > this file.
 
+## Unreleased — EU channels inside one sub-band
+
+### Changed
+- **EU868 channels 3, 4 and 5 have new frequencies:** 866.6, 867.2 and
+  869.525 MHz instead of 868.7, 869.2 and 869.7 MHz. The earlier ones
+  reached into alarm bands. Numbers and names stay the same, channels 1
+  and 2 and the US915 region are unchanged. Existing networks and nodes
+  keep their frequency until you move them; see
+  [Region & Channels](reference/channels.md#frequencies-that-are-no-longer-offered).
+- **A Channel Scan of all channels** also searches the three earlier
+  frequencies.
+
+### Fixed
+- **Renaming a network no longer sends its channel along**, so a new
+  name cannot change the frequency.
+- **A node that the host moved to another channel shows the new channel
+  number.** Its info page kept the old number beside the new frequency.
+
+### Breaking
+- **Update the host before the nodes.** Versions with the old and the
+  new table disagree about channels 3 to 5. API clients that select one
+  of these channels by number get the new frequency.
+
 ## 2026-08-01 — Configure at flash time, and update without losing it
 
 ### Added

@@ -42,18 +42,52 @@ channel_id)` lookup.
 
 ### EU868 — shipped slots
 
-EU868 sits in the 863-870 MHz ISM band. The shipped table picks
-five widely-separated 125-kHz / SF7 anchors that span the most-used
-sub-bands so the operator has visible spread without needing
-custom configs.
+The 863-870 MHz range is divided into sub-bands with different duty
+cycles, with alarm bands in between. A channel has to lie completely
+inside one sub-band. All five shipped channels do, and their sub-bands
+allow at least 1 % duty cycle without listen-before-talk.
 
-| Id | Name | Frequency | SF | BW | SyncWord | TX | Sub-band note |
+| Id | Name | Frequency | SF | BW | SyncWord | TX | Sub-band and duty cycle |
 |---:|---|---:|---:|---:|---:|---:|---|
-| 1 | Default | 867.700 MHz | 7 | 125 kHz | `0x12` | 14 dBm | The build-flag default. Devices ship on this; matches the pre-Stage-3 deployment. |
-| 2 | Alt-1 | 868.200 MHz | 7 | 125 kHz | `0x12` | 14 dBm | 1 % duty cycle band. |
-| 3 | Alt-2 | 868.700 MHz | 7 | 125 kHz | `0x12` | 14 dBm | 0.1 % duty cycle band. |
-| 4 | Alt-3 | 869.200 MHz | 7 | 125 kHz | `0x12` | 14 dBm | 0.1 % duty cycle band. |
-| 5 | High | 869.700 MHz | 7 | 125 kHz | `0x12` | 14 dBm | 1 % duty cycle band. |
+| 1 | Default | 867.700 MHz | 7 | 125 kHz | `0x12` | 14 dBm | 865.0-868.0 MHz, 1 %. The build-flag default; devices ship on this. |
+| 2 | Alt-1 | 868.200 MHz | 7 | 125 kHz | `0x12` | 14 dBm | 868.0-868.6 MHz, 1 % |
+| 3 | Alt-2 | 866.600 MHz | 7 | 125 kHz | `0x12` | 14 dBm | 865.0-868.0 MHz, 1 % |
+| 4 | Alt-3 | 867.200 MHz | 7 | 125 kHz | `0x12` | 14 dBm | 865.0-868.0 MHz, 1 % |
+| 5 | High | 869.525 MHz | 7 | 125 kHz | `0x12` | 14 dBm | 869.4-869.65 MHz, 10 % |
+
+Channel 5 has the most airtime. Its frequency is also the LoRaWAN
+downlink frequency (RX2), so other devices may use it. Channels 3 and 4
+lie between the four frequencies on which RFID readers may transmit
+(865.7, 866.3, 866.9 and 867.5 MHz).
+
+The sub-bands are those of
+[CEPT ERC Recommendation 70-03](https://docdb.cept.org/document/845),
+Annex 1.
+
+#### Frequencies that are no longer offered
+
+Earlier versions used other frequencies for channels 3 to 5. They did
+not lie inside one sub-band:
+
+| Channel | Earlier | Now |
+|---|---:|---:|
+| 3 Alt-2 | 868.700 MHz | 866.600 MHz |
+| 4 Alt-3 | 869.200 MHz | 867.200 MHz |
+| 5 High | 869.700 MHz | 869.525 MHz |
+
+* **An existing network keeps its frequency.** The update moves
+  nothing. The network shows as "Custom" with its real frequency, and
+  the Network Manager suggests moving it. See
+  [Moving a network off a frequency that is no longer offered](../RaceLink_Host/multi-network.md#moving-a-network-off-a-frequency-that-is-no-longer-offered).
+* **A node** does the same: its info page shows
+  `custom · 868.700 MHz` instead of a channel number.
+* **A Channel Scan of all channels** also searches the three earlier
+  frequencies, so a node that was switched off during the move can
+  still be found.
+* **Update the host first, then the nodes.** While an old and a new
+  version are mixed, channels 3 to 5 mean different frequencies to
+  them. Channels 1 and 2 are not affected.
+* **US915 is unchanged.**
 
 ### US915 — shipped slots
 

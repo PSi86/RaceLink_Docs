@@ -132,6 +132,29 @@ channel change that diverges from what the gateway is broadcasting
 prompts an [RF migration](#rf-migration)); **Delete network** removes
 the selected one.
 
+### Moving a network off a frequency that is no longer offered
+
+Channels 3 to 5 of the EU868 region have
+[new frequencies](../reference/channels.md#frequencies-that-are-no-longer-offered).
+A network that was set up on one of the earlier ones keeps running
+there. The Network Manager shows it as **Custom / unchanged** and adds
+a note with the frequency. To move it:
+
+1. Switch on all devices of the network.
+2. Pick another channel and press **Save**.
+3. Confirm the migration. The devices move first, then the gateway,
+   and the host checks that every device came back.
+
+A device that was switched off stays on the earlier frequency:
+
+1. Run a [Channel Scan](#channel-scan-stranded-device-recovery) of all
+   channels to find it.
+2. Switch the device off and on. It then starts without a group, which
+   the next step needs.
+3. Open the Pair Assistant, case **B**. Under **Old RF settings** pick
+   the frequency from the group **Used by earlier versions**, under
+   **New RF settings** the network's channel.
+
 ## Detecting and assigning gateways
 
 A gateway that attaches but matches no configured network
@@ -261,7 +284,8 @@ SetupChangeAssistant's per-row "Run channel scan" action).
    default to the only one).
 2. Pick the region. Defaults from the chosen gateway's network.
 3. Tick the channels to walk; defaults to every channel in
-   the region.
+   the region. While all of them are ticked, the scan also covers the
+   [frequencies that are no longer offered](../reference/channels.md#frequencies-that-are-no-longer-offered).
 4. Set the per-channel dwell. The default 2 s catches the
    discovery-default reply window with margin.
 5. Hit **Start scan**. The gateway volatile-switches onto each
