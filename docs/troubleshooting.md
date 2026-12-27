@@ -67,6 +67,12 @@ against the same dongle, the second one fails with `PORT_BUSY`.
   *Forget master MAC* on the node to un-pair.
   → [`RaceLink_Host/device-setup.md`](RaceLink_Host/device-setup.md)
   §"Discover devices" and §"Node config — single-shot commands".
+* The network is on EU868 channel 3, 4 or 5, and the host and the device
+  firmware are from before and after these channels changed. The number
+  then means two different frequencies. Compare the frequency in MHz, not
+  the number.
+  → [`reference/channels.md`](reference/channels.md) §"Frequencies that
+  are no longer offered".
 
 ### "Bulk set group failed"
 

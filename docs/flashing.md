@@ -690,7 +690,10 @@ no offset to type and no file to pick:
 5. When commissioning: choose the region and channel for a board with a
    radio, and the LED output for a node. Both are written into the image
    before flashing, so the device starts configured rather than coming up
-   on the compile-time defaults and being corrected afterwards.
+   on the compile-time defaults and being corrected afterwards. The
+   channels are those of the chosen version: with an older version,
+   channels 3 to 5 of EU868 still have their
+   [earlier frequencies](reference/channels.md#frequencies-that-are-no-longer-offered).
 6. Connect the board, click **Flash**, pick the port in the browser's
    chooser.
 

@@ -57,22 +57,23 @@ The repository currently contains the RaceLink WLED usermod sources plus build-p
 
 ```text
 RaceLink_WLED/
-└─ build_profiles/
-   ├─ RaceLink_Node_v1_c3_ct62.platformio_override.ini
-   ├─ RaceLink_Node_v3_s2_llcc68.platformio_override.ini
-   ├─ RaceLink_Node_v3_s2_llcc68_epaper.platformio_override.ini
-   ├─ RaceLink_Node_v4_s3_llcc68.platformio_override.ini
-   ├─ RaceLink_Node_v5_s3_eth.platformio_override.ini
-   ├─ RaceLink_Node_v6_s3_heltec_wpaper.platformio_override.ini
-   ├─ bak_RaceLink_Node_v3_s2_llcc68.platformio_override.ini
-   └─ all_profiles.platformio_override.ini
-├─ library.json
-├─ racelink_epaper.cpp
-├─ racelink_epaper.h
-├─ racelink_proto.h
-├─ racelink_transport_core.h
-├─ racelink_wled.cpp
-├─ racelink_wled.h
+├─ build_profiles/          board profiles, one per hardware variant
+├─ data/                    rf_channels.json, the channel plan the nodes share
+├─ docs/                    design notes for individual features
+├─ scripts/                 release tooling (staging, versioning, WLED patching)
+├─ tests/                   tests for the tooling and for logic that runs without a device
+├─ library.json             PlatformIO manifest for the usermod
+├─ wled_source.json         the pinned WLED ref and upstream patches
+├─ version.json             the RaceLink_WLED release version
+├─ racelink_wled.h/.cpp     the usermod itself
+├─ racelink_proto.h         the RaceLink wire protocol
+├─ racelink_channel_label.h which channel number a node shows at boot
+├─ racelink_transport_*.h   radio and Ethernet transports
+├─ racelink_w5500_udp.h     W5500 UDP driver for the Ethernet node
+├─ racelink_headless.h      headless-master mode
+├─ racelink_indicators.h    LED feedback patterns
+├─ racelink_epaper.h/.cpp   optional e-paper display support
+├─ *_nvs.h                  persisted LED and radio configuration
 └─ readme.md
 ```
 

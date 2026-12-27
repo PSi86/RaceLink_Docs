@@ -295,7 +295,8 @@ A named slot in the host's region table (max five per region —
 see [`reference/channels.md`](reference/channels.md)). Picking a
 channel for a network resolves to the seven wire-format
 `P_RfConfig` fields. The Network Manager dialog binds to channels;
-the Advanced (raw `rf_config`) flow bypasses the table.
+the Advanced (raw `rf_config`) flow bypasses the table. The fields
+decide where a network runs; the channel number is a label for them.
 
 ### Bind state
 
@@ -336,7 +337,9 @@ discovery. See
 
 ### Channel Scan
 
-Operator-driven sweep of a region's channel table on one gateway.
+Operator-driven sweep of a region's channel table on one gateway,
+including the
+[frequencies that are no longer offered](reference/channels.md#frequencies-that-are-no-longer-offered).
 Volatile-switches the gateway through each channel, dwells for
 IDENTIFY_REPLY frames, restores the original config on exit. The
 recovery tool for **stranded** devices — see

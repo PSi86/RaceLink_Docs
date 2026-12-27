@@ -634,6 +634,110 @@ Task `meta` carries `{stage, index, total, addr, message, skipOffline}`.
 
 ---
 
+## Networks & channels
+
+For what the operator sees, see the
+[Multi-Network operator guide](../RaceLink_Host/multi-network.md). This
+section covers the routes that deal with channels. The routes to create,
+delete and migrate a network and to resolve a gateway conflict are only
+documented in the source.
+
+### `GET /api/networks`
+
+**Response 200**:
+```jsonc
+{
+  "ok": true,
+  "default_network_id": "...",
+  "networks": [
+    {
+      "id": "...",
+      "name": "Pit-Lane",
+      "kind": "rf",               // or "ethernet"
+      "gateway_mac": "...",
+      "region": "EU868",
+      "channel_id": 2,            // null = not a channel of the table ("Custom")
+      "rf_config": { ... },       // the P_RfConfig fields, or null
+      "retired_channel": false,   // true = runs on a frequency that is no longer offered
+      "eth_config": null,
+      "created_ts": 1754000000,
+      "live": { ... },            // master snapshot of this network, or null
+      "device_impact": { ... }    // devices that would not accept another gateway
+    }
+  ]
+}
+```
+
+`rf_config` is what the gateway and the nodes run on. `channel_id` is a
+label for it: the host corrects it, or sets it to `null`, whenever it does
+not match the settings.
+
+### `PUT /api/networks/<id>`
+
+Change the stored network. This sends nothing to devices; a move over the
+air is a migration.
+
+**Request body** (all fields optional):
+```jsonc
+{
+  "name": "Pit-Lane",
+  "region": "EU868",
+  "channel_id": 2,        // also sets rf_config from the channel table
+  "rf_config": { ... }    // raw values; take precedence over channel_id
+}
+```
+
+Send only the fields that should change. To rename a network, send `name`
+alone: a `channel_id` always sets the frequency that the number has now.
+
+**Errors**: 400 (empty name, unknown region or channel, too close to
+another network), 404 (unknown network).
+
+### `GET /api/channels`
+
+The [channel table](channels.md).
+
+**Response 200**:
+```jsonc
+{
+  "ok": true,
+  "regions": {
+    "EU868": [
+      { "id": 1, "name": "Default", "freq_hz": 867700000, ...,
+        "occupied_by": [{ "id": "...", "name": "Pit-Lane" }] }
+    ],
+    "US915": [ ... ]
+  },
+  "retired": {                // frequencies that are no longer offered
+    "EU868": [{ "name": "Alt-2", "freq_hz": 868700000, ... }],
+    "US915": []
+  }
+}
+```
+
+`retired` entries have no `id`. They serve to find and move devices that
+still use one, and are not a choice for a network.
+
+### `POST /api/gateways/<ident_mac>/channel-scan`
+
+Task-manager job, see
+[Channel Scan](../RaceLink_Host/multi-network.md#channel-scan-stranded-device-recovery).
+
+**Request body**:
+```jsonc
+{
+  "region": "EU868",
+  "channel_ids": [1, 2],      // optional; without it: all channels and the retired frequencies
+  "identify_dwell_s": 2.0     // optional
+}
+```
+
+The task result has one row per scanned frequency in `channels_result`.
+A row for a retired frequency has `"retired": true`, `"channel_id": null`
+and the frequency as `channel_name`.
+
+---
+
 ## Persistence
 
 ### `POST /api/save`

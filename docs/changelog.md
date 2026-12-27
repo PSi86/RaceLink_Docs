@@ -25,6 +25,10 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   [Region & Channels](reference/channels.md#frequencies-that-are-no-longer-offered).
 - **A Channel Scan of all channels** also searches the three earlier
   frequencies.
+- **Web API:** `GET /api/networks` has a new field `retired_channel`, and
+  `GET /api/channels` a new key `retired`. Both routes, changing a network
+  and the channel scan are now in the
+  [Web API reference](reference/web-api.md#networks-channels).
 
 ### Fixed
 - **Renaming a network no longer sends its channel along**, so a new
