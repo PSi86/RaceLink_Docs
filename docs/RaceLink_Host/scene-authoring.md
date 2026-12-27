@@ -358,17 +358,13 @@ After a successful run, the cost badges extend with an "actual: NNN ms"
 fragment:
 
 ```
-≈ 3 pkts · 84 B · 12 ms · actual: 47 ms
+3p · 84B · 185ms · actual: 223ms
 ```
 
-The "≈ X ms" is the *estimated LoRa airtime* (Semtech AN1200.13). The
-"actual: NNN ms" is the *measured wall-clock duration* of that action
-on the most recent run (USB latency, gateway LBT backoff, host-side
-overhead). A hover tooltip shows the breakdown:
-
-```
-Last run: 47 ms wall-clock (estimate 12 ms · +35 ms overhead).
-```
+The first time is the *estimated LoRa airtime* (Semtech AN1200.13). The
+"actual" time is the *measured wall-clock duration* of that action on
+the most recent run. It is longer because USB, the gateway and the host
+add about 12 ms per packet.
 
 The actual values stick until you load a different scene, create a new
 draft, or run the same scene again. Edits don't invalidate them — the
