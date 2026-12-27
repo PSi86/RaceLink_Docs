@@ -32,6 +32,11 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   (`0x10`). Nothing existing changes. Nodes with older firmware ignore
   them, gateways with older firmware do not forward them.
 
+### Wire protocol
+- **`PROTO_VER_MINOR` is now 1,** so the protocol version is 2.1. The
+  earlier additions, such as `OPC_RF_CONFIG`, had not raised it. The
+  number is not sent over the air and has no effect on compatibility.
+
 ## Unreleased — EU channels inside one sub-band
 
 ### Changed
@@ -1478,7 +1483,7 @@ The wire-protocol version pair lives in `racelink_proto.h`:
 
 ```c
 #define PROTO_VER_MAJOR 2
-#define PROTO_VER_MINOR 0
+#define PROTO_VER_MINOR 1
 ```
 
 A drift in any of the three byte-identical copies fails

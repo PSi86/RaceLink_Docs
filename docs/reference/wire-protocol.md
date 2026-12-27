@@ -941,7 +941,7 @@ rule to populate the right `PendingMatcher` field
 
 ```
 PROTO_VER_MAJOR = 2
-PROTO_VER_MINOR = 0
+PROTO_VER_MINOR = 1
 ```
 
 Defined in `racelink_proto.h`. Bump `MINOR` for backward-compatible
@@ -950,6 +950,11 @@ breaking changes (struct reshapes, opcode reuses). The proto-drift
 test (`tests/test_proto_header_drift.py`) catches accidental
 divergence; intentional changes still need a coordinated commit
 across all three repos (Host, Gateway, WLED).
+
+Version 2.1 covers `OPC_SEAT_COLORS` and `OPC_TRACK_FX` and also the
+opcodes that were added earlier without raising `MINOR`. `MINOR` is not
+sent over the air: a node reports only `MAJOR`, in the `fw` field of
+`IDENTIFY_REPLY`.
 
 ## Where things live in code
 

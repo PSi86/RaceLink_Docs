@@ -20,7 +20,7 @@ The wire format carries a separate, **wire-only** version pair in
 
 ```c
 PROTO_VER_MAJOR = 2
-PROTO_VER_MINOR = 0
+PROTO_VER_MINOR = 1
 ```
 
 Bump rules:
