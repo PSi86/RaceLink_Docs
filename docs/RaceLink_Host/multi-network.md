@@ -229,12 +229,14 @@ The four phases:
 
 1. **Pre-check** — list every device on the network. Skip
    those already on the target config (their
-   `last_known_rf_config` matches). Optionally skip offline
+   `last_known_rf_config` matches). An online device is not
+   skipped while the gateway is on other settings: it answers
+   there, so the stored value is out of date. Optionally skip offline
    devices; the operator can override that from the wizard.
 2. **Phase 1 — Device push.** For each remaining device the
    host sends `OPC_RF_CONFIG(target)` via the current
    (old-config) gateway. Each device validates, persists to
-   NVS, ACKs, then reboots ~50 ms later onto the new settings.
+   NVS, ACKs, then reboots onto the new settings.
    They become invisible to the current gateway — expected.
 3. **Phase 2 — Gateway switch.** After every device push
    completes (or the operator overrides on a partial), the
@@ -243,8 +245,9 @@ The four phases:
    The host's reconnect machinery re-opens the USB device
    automatically.
 4. **Phase 3 — Verification.** Post-reboot discovery on the
-   new channel. Devices that respond have their
-   `last_known_rf_config` updated. Devices that don't are
+   new channel, up to three times while a device is missing.
+   Devices that respond count as moved, even if their ACK got
+   lost, and have their `last_known_rf_config` updated. Devices that don't are
    marked **stranded** — see Channel Scan below.
 
 A successful migration flips the bind state back to `bound`

@@ -384,8 +384,8 @@ LoRa opcodes (`0x0D` / `0x0E`, M2N) that push a new
 `P_RfConfig` to a node or read its current settings back. Used
 by the Stage-3 RF migration engine. Broadcast-forbidden (would
 brick every reachable node); unicast-only. Receiver validates,
-persists to NVS, ACKs, then reboots ~50 ms later onto the new
-settings. See
+persists to NVS, ACKs, then reboots onto the new settings once
+the ACK is sent. See
 [`reference/wire-protocol.md`](reference/wire-protocol.md) §`P_RfConfig`.
 
 ### `P_RfConfig`

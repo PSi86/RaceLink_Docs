@@ -14,6 +14,24 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 > in the maintainer-internal engineering ledger and never reaches
 > this file.
 
+## Unreleased — Channel changes, start blocks and node Wi-Fi
+
+### Fixed
+- **A channel change no longer reports nodes as failed that have moved.**
+  Nodes restarted before their answer was on the air. The host now looks
+  for them on the new channel and counts everyone who answers there. New
+  node firmware also sends its answer before it restarts. Either part
+  works alone.
+- **Changing back to an earlier channel no longer leaves nodes behind.**
+  The host skipped them because of an outdated stored value and reported
+  success.
+- **A heat change no longer blocks the radio when the start blocks are
+  switched off.** Every message was sent three times, and one heat change
+  could take 29 s. It is now sent once if no start block is online.
+- **Firmware updates no longer fail because the node gives the host no
+  Wi-Fi address.** After 12 s the host uses an address of its own. This
+  applies to hosts on Linux.
+
 ## 2026-08-01 — Configure at flash time, and update without losing it
 
 ### Added

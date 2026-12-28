@@ -130,6 +130,7 @@ ACKs are awaited only from the **online** startblock devices that cover a
 slot, so a plain WLED node in the same group, an offline member, or a
 device that doesn't cover the slot never burns the retry budget (a single
 offline member used to stretch a ~1 s update into ~30 s of dead retries).
+If none of them is online, each slot is sent once, without retries.
 Both startblock node boards — the v3 startblock and the Heltec Wireless
 Paper (device types 50 and 51) — are addressed the same way.
 

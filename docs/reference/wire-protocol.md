@@ -104,7 +104,7 @@ The ASCII-only constants are below; on USB they appear after the
 | `OPC_GET_CONFIG` | `0x0A` | M2N | same opcode N→M | `P_GetConfig` (1 B) → `P_Config` (5 B) | Read-back of an `OPC_CONFIG`-style property |
 | `OPC_HEADLESS` | `0x0B` | M2N | RESP_NONE | `P_Headless` (2 B) | Headless-Mode catalog trigger; receivers expand via the shared catalog in `racelink_headless.h`. Broadcast-shaped. (Renamed 2026-05-17 — see §"Naming history" appendix.) |
 | `OPC_INDICATE` | `0x0C` | M2N | RESP_NONE | `P_Indicate` (2 B) | Short-lived status-indicator overlay; receivers expand via the shared catalog in `racelink_indicators.h`. Broadcast or unicast. |
-| `OPC_RF_CONFIG` | `0x0D` | M2N | `OPC_ACK` | `P_RfConfig` (12 B) | Push new LoRa RF settings to a node. Unicast-only — broadcast is firmware-forbidden (would brick every reachable node). Node validates, persists to NVS, ACKs, then reboots ~50 ms later onto the new settings. |
+| `OPC_RF_CONFIG` | `0x0D` | M2N | `OPC_ACK` | `P_RfConfig` (12 B) | Push new LoRa RF settings to a node. Unicast-only — broadcast is firmware-forbidden (would brick every reachable node). Node validates, persists to NVS, ACKs, then reboots onto the new settings once the ACK is sent. |
 | `OPC_GET_RF_CONFIG` | `0x0E` | M2N | same opcode N→M | `[reserved (1)]` → `P_RfConfig` (12 B) | Read-back of a node's current NVS RF settings. The reserved byte MUST be `0`; non-zero is a structurally invalid request (no reply, mirrors the `OPC_GET_CONFIG` unknown-option path). |
 | `OPC_ACK` | `0x7E` | both | — | `ack body` (4 B) | Used as a reply only |
 
@@ -503,9 +503,11 @@ gets re-configured:
 
 * **`OPC_RF_CONFIG`** — LoRa, host → node. The node validates the
   body, persists to NVS, ACKs (`ACK_OK` or `ACK_BAD_*`), then
-  reboots ~50 ms later onto the new settings. The reboot drops
-  the link by design — the operator-facing outcome is the ACK,
-  not a post-reboot heartbeat. Applying a new RF config also moves
+  reboots onto the new settings once the ACK is sent, after 1 s at
+  the latest. The reboot drops the link by design. Firmware up to
+  0.1.14 reboots after 50 ms, before its ACK is on the air, so a
+  missing ACK does not mean that the node has stayed: the host asks
+  for it on the new channel. Applying a new RF config also moves
   the node to a different radio network, so before rebooting the
   node **disables master persistence**: it comes back up open to
   pairing and re-binds to whichever gateway owns the destination
