@@ -154,10 +154,10 @@ wire format is in
 
 ### Track effect
 
-A soft overlay in a pilot's colour on one or more gates while a race is
+A soft overlay in a seat's colour on one or more gates while a race is
 running. The colour is mixed into the running effect, fades in and out and
 ends by itself. The host decides where, how strongly and for how long; the
-nodes only know the pilots' colours, which they get when a race is staged.
+nodes only know the seats' colours, which they get when a race is staged.
 Not an [indicator](#indicator), which is a strobe and signals a status.
 The RotorHazard plugin uses a track effect for the start/finish gate, see
 [`RaceLink_RH_Plugin/operator-setup.md`](RaceLink_RH_Plugin/operator-setup.md#the-rl_track_effects-panel).
@@ -459,7 +459,7 @@ Wire opcodes (`0x0F` / `0x10`, M2N broadcast, no reply) behind the
 [track effects](#track-effect). `OPC_SEAT_COLORS` carries the pilots'
 colours before a race. `OPC_TRACK_FX` starts one tint on a range of group
 ids, with seat, strength and duration. See
-[`reference/wire-protocol.md` §`P_TrackFx`](reference/wire-protocol.md#p_trackfx-soft-overlay-in-a-pilots-colour-opc_track_fx-7-b-fixed).
+[`reference/wire-protocol.md` §`P_TrackFx`](reference/wire-protocol.md#p_trackfx-soft-overlay-in-a-seats-colour-opc_track_fx-7-b-fixed).
 
 ### Property (`OPC_CONFIG`)
 

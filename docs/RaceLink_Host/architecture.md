@@ -162,7 +162,7 @@ This table is the at-a-glance index; open the file for the contract.
 | `scene_cost_estimator` | Predicted wire cost (packets, bytes, airtime) for a scene before it runs — iterates the same plan the runner consumes and sums `body_bytes` | Web `/api/scenes/<key>/estimate`, web editor |
 | `dispatch_planner` | **Single source of truth for "what packets would the runner emit"** — pure / side-effect-free function `plan_action_dispatch(action, …) → ActionDispatchPlan{ops: List[WireOp], …}`. Both the runner (which dispatches each op) and the cost estimator (which sums byte counts) consume the same plan. Parity is enforced by `tests/test_dispatch_parity.py` | Scene runner, cost estimator |
 | `offset_dispatch_optimizer` | Wire-path strategy picker for the `offset_group` Phase-1 OPC_OFFSET sequence (formula vs explicit vs broadcast+overrides). Called from the dispatch planner; emits `WireOp` records with `sender="send_offset"` | Dispatch planner |
-| `track_effects_service` | Pilots' colours (`OPC_SEAT_COLORS`) and soft overlays in a pilot's colour on groups or a part of the lap (`OPC_TRACK_FX`) — see [Track effects](#track-effects) | RotorHazard adapter |
+| `track_effects_service` | Seats' colours (`OPC_SEAT_COLORS`) and soft overlays in a seat's colour on groups or a part of the lap (`OPC_TRACK_FX`) — see [Track effects](#track-effects) | RotorHazard adapter |
 | `rf_timing` | Static LoRa airtime / time-on-air helpers consumed by the cost estimator and by per-send pacing decisions in the gateway service | Gateway service, scene cost estimator |
 
 `controller.py` is the historical `RaceLink_Host` class that all
@@ -218,11 +218,11 @@ read both phases from one source.
 
 ## Track effects
 
-`track_effects_service` plays soft overlays in a pilot's colour on gates
+`track_effects_service` plays soft overlays in a seat's colour on gates
 along the track. The host decides who, where, how strong and how long. The
 nodes only know the colours and check whether their group is meant. The
 wire format is in the
-[protocol reference](../reference/wire-protocol.md#p_trackfx-soft-overlay-in-a-pilots-colour-opc_track_fx-7-b-fixed).
+[protocol reference](../reference/wire-protocol.md#p_trackfx-soft-overlay-in-a-seats-colour-opc_track_fx-7-b-fixed).
 
 ```python
 fx = app.services["track_effects"]

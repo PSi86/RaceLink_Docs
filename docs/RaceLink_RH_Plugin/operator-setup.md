@@ -101,10 +101,15 @@ them.
 ## The `rl_track_effects` panel
 
 **RaceLink Track Effects** in RotorHazard's *Settings* view. When a pilot
-reaches start/finish, the gate there takes on the pilot's colour for a
-moment. It is a soft tint in whatever the gate is showing, never a flash,
-so that it does not disturb pilots in flight. The colours are the ones
-RotorHazard uses for the race.
+reaches start/finish, the gate there takes on the colour of the pilot's
+seat for a moment. It is a soft tint in whatever the gate is showing, never
+a flash, so that it does not disturb pilots in flight.
+
+The colours are the ones RotorHazard uses for the race. By default every
+seat has its own, so spectators see the same colours in every heat. With
+*Color Mode* (*Format* page, panel *Pilots*) RotorHazard can use the colour
+of the pilot or of the frequency instead; this applies from the next heat
+you select.
 
 It is **off** until you choose a group.
 
@@ -112,12 +117,12 @@ It is **off** until you choose a group.
 
 1. Put the devices at start/finish into a group of their own.
 2. Choose this group as **Start/finish group**.
-3. Stage a race. This sends the pilots' colours to all devices.
+3. Stage a race. This sends the seats' colours to all devices.
 
 | Field | Label in RotorHazard | Default | Meaning |
 |---|---|---|---|
 | **`rl_fx_start_group`** | Start/finish group | Off | The devices that light up. *Off* sends nothing. |
-| **`rl_fx_strength`** | Tint strength (%) | 40 | How much of the pilot's colour is mixed in, 0 to 100. |
+| **`rl_fx_strength`** | Tint strength (%) | 80 | How much of the seat's colour is mixed in, 0 to 100. The devices correct the brightness afterwards, so low values are hardly visible. |
 | **`rl_fx_duration_ms`** | Tint duration (ms) | 1600 | Total time including fading in and out. The devices take at least 800 ms. |
 
 If you reorder groups, the setting stays with the chosen group. If you
@@ -126,6 +131,8 @@ message.
 
 ### What you see at the gate
 
+* **The first pass of each pilot gives no tint.** RotorHazard reports it
+  only when the pilot has already left the gate.
 * **Several pilots close together:** the colour glides from one to the
   next and does not go dark in between.
 * **White instead of a colour:** the device did not receive the colours,
@@ -382,7 +389,7 @@ Use the **side panels** for the common operations:
   `rl_btn_set_defaults`.
 
 Race events fire automatically via the bindings configured pre-race.
-Staging a race also sends the pilots' colours if a start/finish group is
+Staging a race also sends the seats' colours if a start/finish group is
 chosen.
 
 ### Troubleshooting during a race

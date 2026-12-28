@@ -126,8 +126,11 @@ node. For older firmware, prefer state-machine effects
 
 ## Track effects
 
-### The start/finish gate does not light up in the pilot's colour
+### The start/finish gate does not light up in the seat's colour
 
+* It was the pilot's first pass in this race. It never gives a tint.
+* **Tint strength** is low, or the seat's colour is close to the colour of
+  the running effect.
 * **Start/finish group** in RotorHazard's *RaceLink Track Effects* panel is
   *Off*, or the gate is in another group.
 * The panel is missing: the RaceLink_Host version is too old.
@@ -140,9 +143,9 @@ node. For older firmware, prefer state-machine effects
 → [`RaceLink_RH_Plugin/operator-setup.md`](RaceLink_RH_Plugin/operator-setup.md)
 §"The `rl_track_effects` panel".
 
-### The gate lights up white instead of in the pilot's colour
+### The gate lights up white instead of in the seat's colour
 
-The node did not receive the pilots' colours, for example because it was
+The node did not receive the seats' colours, for example because it was
 switched on after the race was staged. The next staging sends them again.
 
 ## WebUI

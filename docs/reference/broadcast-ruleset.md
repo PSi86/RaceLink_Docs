@@ -69,7 +69,7 @@ table is in [Per-opcode rules](#per-opcode-rules) below.
 | `OPC_STREAM` (0x07) | accept broadcast or unicast | none | `RESP_NONE` (streaming) | Stream RX-window sized by `isBroadcast3(recv3)` alone — see [Edge cases](#edge-cases-to-revisit). |
 | `OPC_CONTROL` (0x08) | accept broadcast or unicast | `groupMatch` + offset-mode gate | `RESP_NONE` | Same gate as `OPC_PRESET`. |
 | `OPC_OFFSET` (0x09) | accept broadcast or unicast | `groupMatch` applied | `RESP_NONE` | Stored as `pendingChange`; materialises on next CONTROL/PRESET when the gate aligns. |
-| `OPC_SEAT_COLORS` (0x0F) | accept broadcast or unicast (Host always broadcasts) | none — no `groupId` byte in body | `RESP_NONE` | Every node keeps the pilots' colours. |
+| `OPC_SEAT_COLORS` (0x0F) | accept broadcast or unicast (Host always broadcasts) | none — no `groupId` byte in body | `RESP_NONE` | Every node keeps the seats' colours. |
 | `OPC_TRACK_FX` (0x10) | accept broadcast or unicast (Host always broadcasts) | **range** `fromGroup..toGroup` instead of `groupMatch` | `RESP_NONE` | See [Designed-in special cases](#designed-in-special-cases). |
 
 ## Combined accept matrix (`PRESET` / `CONTROL` / `OFFSET`) { #combined-accept-matrix }

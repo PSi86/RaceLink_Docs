@@ -106,8 +106,8 @@ The ASCII-only constants are below; on USB they appear after the
 | `OPC_INDICATE` | `0x0C` | M2N | RESP_NONE | `P_Indicate` (2 B) | Short-lived status-indicator overlay; receivers expand via the shared catalog in `racelink_indicators.h`. Broadcast or unicast. |
 | `OPC_RF_CONFIG` | `0x0D` | M2N | `OPC_ACK` | `P_RfConfig` (12 B) | Push new LoRa RF settings to a node. Unicast-only — broadcast is firmware-forbidden (would brick every reachable node). Node validates, persists to NVS, ACKs, then reboots ~50 ms later onto the new settings. |
 | `OPC_GET_RF_CONFIG` | `0x0E` | M2N | same opcode N→M | `[reserved (1)]` → `P_RfConfig` (12 B) | Read-back of a node's current NVS RF settings. The reserved byte MUST be `0`; non-zero is a structurally invalid request (no reply, mirrors the `OPC_GET_CONFIG` unknown-option path). |
-| `OPC_SEAT_COLORS` | `0x0F` | M2N | RESP_NONE | variable (6..21 B) | The pilots' colours, sent before a race. Broadcast. |
-| `OPC_TRACK_FX` | `0x10` | M2N | RESP_NONE | `P_TrackFx` (7 B) | Soft overlay in a pilot's colour on a range of groups. Broadcast. |
+| `OPC_SEAT_COLORS` | `0x0F` | M2N | RESP_NONE | variable (6..21 B) | The seats' colours, sent before a race. Broadcast. |
+| `OPC_TRACK_FX` | `0x10` | M2N | RESP_NONE | `P_TrackFx` (7 B) | Soft overlay in a seat's colour on a range of groups. Broadcast. |
 | `OPC_ACK` | `0x7E` | both | — | `ack body` (4 B) | Used as a reply only |
 
 `BODY_MAX` is 22 bytes; `OPC_CONTROL` is the first opcode that
@@ -581,7 +581,7 @@ the Network Manager dialog binds to; an Advanced-mode operator
 can also POST raw `rf_config` dicts to the host's
 `PUT /api/networks/{id}` endpoint to bypass the table.
 
-### `OPC_SEAT_COLORS` — the pilots' colours (variable, 6..21 B)
+### `OPC_SEAT_COLORS` — the seats' colours (variable, 6..21 B)
 
 ```
 table (1) | first (1) | count (1) | count × [ R (1) | G (1) | B (1) ]
@@ -599,7 +599,7 @@ Nodes keep the colours in RAM only. A packet whose length does not match
 Reply: **none** (`RESP_NONE`). Always broadcast (`recv3 = FFFFFF`), to
 every group.
 
-### `P_TrackFx` — soft overlay in a pilot's colour (`OPC_TRACK_FX`, 7 B fixed)
+### `P_TrackFx` — soft overlay in a seat's colour (`OPC_TRACK_FX`, 7 B fixed)
 
 ```
 seat (1) | tag (1) | fromGroup (1) | toGroup (1) | style (1) | level (1) | dur50ms (1)
@@ -628,7 +628,7 @@ The node keeps the tint soft, whatever the host sends:
 * A new tint starts from the current colour and strength instead of from
   dark.
 * If the node holds another colour table, or missed the packet with this
-  seat, it uses white rather than a wrong pilot's colour.
+  seat, it uses white rather than a wrong seat's colour.
 * An accepted `OPC_PRESET` or `OPC_CONTROL` fades a running tint out
   within 500 ms.
 

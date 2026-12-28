@@ -503,7 +503,7 @@ catalog row, the rendering model (frame-buffer overlay via
 
 ## Track effects
 
-During a race a node can mix a pilot's colour into its running effect for
+During a race a node can mix a seat's colour into its running effect for
 a moment. The tint fades in and out softly and ends by itself. The host
 decides which groups light up, when, how strongly and for how long; on the
 node there is nothing to set. In RotorHazard this lights the start/finish
@@ -515,7 +515,7 @@ gate, see the
   is drawn.
 * WLED's *Info* page shows the state in the row **RaceLink Track FX**, for
   example `8 seat colours (table 3), 12 played`. `no seat colours` means
-  that the node has not received the pilots' colours since it was switched
+  that the node has not received the seats' colours since it was switched
   on.
 
 ## Headless Mode
