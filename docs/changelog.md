@@ -31,6 +31,10 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 - **Firmware updates no longer fail because the node gives the host no
   Wi-Fi address.** After 12 s the host uses an address of its own. This
   applies to hosts on Linux.
+- **A firmware update reaches the right node when several node Wi-Fis are
+  open.** They all have the same name, and the host often joined another
+  node; the update then failed after 90 s. This applies to hosts on Linux
+  and to nodes with a Wi-Fi password.
 
 ## 2026-08-01 — Configure at flash time, and update without losing it
 
