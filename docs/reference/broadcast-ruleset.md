@@ -66,7 +66,7 @@ table is in [Per-opcode rules](#per-opcode-rules) below.
 | `OPC_PRESET` (0x04) | accept broadcast or unicast | `groupMatch` + offset-mode gate | `RESP_NONE` | The offset-mode gate is asymmetric — see [OPC_PRESET / OPC_CONTROL gate](#opc-preset-control-offset-mode-gate). |
 | `OPC_CONFIG` (0x05) | **broadcast actively rejected** in Stage 1 (firmware drops `recv3 == FF FF FF`) | none | `RESP_ACK` | See [Designed-in special cases](#designed-in-special-cases). |
 | `OPC_SYNC` (0x06) | accept broadcast or unicast | none — no `groupId` byte in body | `RESP_NONE` | Global timebase + arm-on-sync flag. |
-| `OPC_STREAM` (0x07) | accept broadcast or unicast | none | `RESP_NONE` (streaming) | Stream RX-window sized by `isBroadcast3(recv3)` alone — see [Edge cases](#edge-cases-to-revisit). |
+| `OPC_STREAM` (0x07) | accept broadcast or unicast | none — no `groupId` byte in body | `RESP_ACK`, once after the last fragment | On a broadcast every node of the network ACKs. Stream RX-window sized by `isBroadcast3(recv3)` alone — see [Edge cases](#edge-cases-to-revisit). |
 | `OPC_CONTROL` (0x08) | accept broadcast or unicast | `groupMatch` + offset-mode gate | `RESP_NONE` | Same gate as `OPC_PRESET`. |
 | `OPC_OFFSET` (0x09) | accept broadcast or unicast | `groupMatch` applied | `RESP_NONE` | Stored as `pendingChange`; materialises on next CONTROL/PRESET when the gate aligns. |
 

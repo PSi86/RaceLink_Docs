@@ -140,8 +140,8 @@ action), the host:
 
 ### What is *not* in `OPC_CONTROL`
 
-* **No status reply.** `OPC_CONTROL` is fire-and-acknowledge (ACK
-  only). The node does not echo back its current state. The host
+* **No status reply.** `OPC_CONTROL` is fire-and-forget: the node sends
+  neither an ACK nor its current state. The host
   trusts its own send-cache. To re-read the device, send
   `OPC_STATUS`.
 * **No segment selector** (yet). The current implementation applies
