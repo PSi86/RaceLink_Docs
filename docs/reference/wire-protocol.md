@@ -731,9 +731,12 @@ Guarantees:
   (`TX_REJECTED` with reason).
 * **Bounded latency.** Capped at `SEND_OUTCOME_TIMEOUT_S = 2.0` s,
   typically <500 ms with a healthy gateway under SF7.
-* **One in flight at a time.** The host's `_tx_lock` /
-  `_tx_outcome_cv` pair enforces 1-in-flight; pipelining isn't
-  supported.
+* **One in flight at a time.** The host's `_send_lock` is held from
+  before the write until the outcome is there; pipelining isn't
+  supported. The host also waits while the gateway reports `TX`. That
+  covers the gateway's own auto-sync, and the later packets of an
+  `OPC_STREAM`: `EV_TX_DONE` arrives after every packet, the state
+  changes only after the last one.
 
 This collapses the pre-Batch-B body-length-scaled TX barrier
 (`TX_BARRIER_FLOOR_S` etc.) into a single 2 s deadlock guard — the
@@ -766,11 +769,12 @@ Used at:
   keep deferred until a workload actually needs it. The
   per-rejection NACK already prevents silent drops.
 * **Host-driven auto-sync.** Today's gateway emits a periodic
-  auto-sync TX every 30 s when idle; if it fires while a host
-  send is staged, the host sees an unexpected `EV_TX_REJECTED`.
-  Migrating auto-sync to host-scheduled would close that small
-  race. Currently mitigated by the host retrying on
-  `REJECTED(txPending)` outcomes. The protocol-level race that
+  auto-sync TX every 30 s when idle. The host waits for its end as
+  soon as it sees the state `TX`; if the host's message is written in
+  the few milliseconds before that, it is refused with
+  `EV_TX_REJECTED`. Migrating auto-sync to host-scheduled would close
+  that small race. Until then the host repeats only messages that
+  expect an answer, because the answer stays out. The protocol-level race that
   blocked an earlier migration attempt — interval autosync
   materialising armed effects ahead of the scene's deliberate
   sync — is now resolved by the `SYNC_FLAG_TRIGGER_ARMED`

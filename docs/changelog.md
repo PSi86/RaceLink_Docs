@@ -35,6 +35,12 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   open.** They all have the same name, and the host often joined another
   node; the update then failed after 90 s. This applies to hosts on Linux
   and to nodes with a Wi-Fi password.
+- **Messages no longer get lost when two parts of the host send at the
+  same time.** The gateway refuses a message while it is sending, and the
+  host could write one into another. It now waits until the gateway is
+  free, also while the gateway sends its own sync.
+- **A node command that was not sent is reported as failed.** The Node
+  Config toolbar said "Sent" even when the gateway had refused it.
 
 ## 2026-08-01 — Configure at flash time, and update without losing it
 

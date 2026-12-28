@@ -555,6 +555,13 @@ Broadcast (`mac == "FFFFFF"`) is rejected (else 400).
 }
 ```
 
+The gateway has sent the message. Whether the device received it is not
+checked; no ACK is awaited here.
+
+**Errors**: 502 with `{"ok": false, "error": "..."}` when the message
+was not sent: the gateway refused it or did not confirm it, or no
+gateway is attached for the device.
+
 ---
 
 ## Groups
