@@ -350,8 +350,8 @@ Send `OPC_CONTROL` to a group or to a list of devices.
 ```jsonc
 {
   "ok": true,
-  "changed": 1                  // # of frames the transport accepted (0
-                                //   when the gateway is offline)
+  "changed": 1                  // # of messages the gateway has sent (0
+                                //   when it is offline or refused them)
 }
 ```
 
@@ -383,7 +383,7 @@ label is "Locate".
 ```jsonc
 {
   "ok":    true,
-  "count": 1                      // # of devices for which a frame was queued (unknown MACs are skipped)
+  "count": 1                      // # of devices for which the gateway has sent the message (unknown MACs are skipped)
 }
 ```
 

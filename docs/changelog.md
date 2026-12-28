@@ -41,6 +41,15 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   free, also while the gateway sends its own sync.
 - **A node command that was not sent is reported as failed.** The Node
   Config toolbar said "Sent" even when the gateway had refused it.
+- **Presets, colours and offsets that were not sent count as failed.**
+  The host ignored it when the gateway refused one, and showed the new
+  state anyway.
+
+### Changed
+- **Scenes with "Stop on first error" now also stop when the gateway did
+  not send a message.** This is the default setting. Until now such a
+  scene went on with a step missing. Switch the option off for scenes
+  that should always play through.
 
 ## 2026-08-01 — Configure at flash time, and update without losing it
 

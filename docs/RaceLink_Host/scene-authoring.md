@@ -302,10 +302,11 @@ Each scene carries a **Stop on first error** checkbox in its header,
 default checked:
 
 * **Checked (default)**: the runner aborts the moment any action fails.
-  Remaining actions are marked **skipped** (greyed pips) and the status
-  line reads e.g. *"aborted at action #3 (tx_rejected: txPending).
-  Remaining actions skipped — uncheck 'Stop on error' to play
-  through."* A half-failed sequence usually leaves the network in a
+  Remaining actions are marked **skipped** (greyed pips), and a message
+  says how many actions failed. An action also fails (`send_failed`) if
+  the gateway did not send its message, for example because it refused
+  it; the reason is in the host's log. If the action goes to several
+  networks, one gateway is enough. A half-failed sequence usually leaves the network in a
   state that doesn't match operator intent, so further sends waste
   air-time.
 * **Unchecked**: every action runs regardless of earlier failures.

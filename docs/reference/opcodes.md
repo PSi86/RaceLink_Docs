@@ -545,8 +545,10 @@ policy:
   applied (`bulk_set_group`, `_spawn_auto_reassign_worker`).
   Rationale: a packet the device never received must not corrupt
   the host's view of "what the device has".
-* **`RESP_NONE`** — fire-and-forget. The host updates `dev.*`
-  immediately (optimistic), because no reply is coming and the
+* **`RESP_NONE`** — fire-and-forget. The host updates `dev.*` as
+  soon as the gateway has sent the message (`EV_TX_DONE`), and not
+  if it refused the message or did not confirm it. Whether the
+  device received it stays open, because no reply is coming; the
   operator expects to see the change reflected without a manual
   `Get Status`. Examples: `OPC_PRESET`'s eager mirror in
   `send_device_preset` / `_update_group_preset_cache`;
