@@ -22,6 +22,8 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   the result at the end. The dialogs for re-syncing, group numbers, moving
   groups and radio settings show the same. See
   [the progress display](RaceLink_Host/webui-overview.md#what-the-host-is-doing-the-progress-display).
+- **A setting for a silent device is given up after 5 s instead of 18 s.**
+  The host still tries three times.
 - Tasks report what they wait for, see the
   [task snapshot](reference/web-api.md#task-snapshot).
 

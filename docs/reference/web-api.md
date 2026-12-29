@@ -498,7 +498,7 @@ The host packs `value` into `data0..3` per the schema's `bytes` /
 **Response 200**: `{ "ok": true, "task": <task snapshot> }`.
 
 Task `meta` carries `{mac, key, message}`. The task itself waits for
-ACK with a 6 s timeout; on ACK it updates the in-memory `specials`
+ACK, 1.5 s for each of up to three attempts; on ACK it updates the in-memory `specials`
 dict and persists with scope `DEVICE_SPECIALS`. The ACK is the
 device's persistence confirmation — the route does **not** issue
 a follow-up `OPC_GET_CONFIG` after the write.

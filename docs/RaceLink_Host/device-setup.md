@@ -273,7 +273,7 @@ snaps the live brightness. The `cfg.json` is written on the next
 main-loop iteration so the change survives a reboot.
 
 Until the device answers, usually within a second, the row shows how long
-the host still waits. It tries three times, 6 s each. Then the row shows one
+the host still waits. It tries three times, 1.5 s each. Then the row shows one
 of these:
 
 * `device: <value> ✓` — the device has confirmed the value.
