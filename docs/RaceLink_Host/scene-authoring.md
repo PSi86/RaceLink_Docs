@@ -143,7 +143,8 @@ colours or effects.
   at full brightness keep their proportion.
 * **Duration** — how long the fade takes.
 * **Target** — **All groups**, **Only these groups** or **All except these
-  groups**. "All groups" includes devices without a group.
+  groups**. "All groups" includes devices without a group. If one of the
+  chosen groups is deleted later, the fade goes to the others.
 
 The scene continues at once. Add a **Delay** of the same length if the next
 step should wait for the end of the fade.
@@ -159,8 +160,11 @@ The editor plays the scene through and shows a note on a step
   let it finish,
 * that leaves groups dimmed when the scene is over.
 
-A dimmed device shows the tag **dimmed** in the device table after the next
-status reply. **Locate** and other indicators stay at full brightness.
+A dimmed device shows the tag **dimmed** in the device table. Devices do not
+answer a fade, so the table shows **dimmed?** at first. The host asks for the
+status when the change is over and nobody needs the radio: no scene or task
+runs, and no race for a minute. **Get Status** asks at once. **Locate** and
+other indicators stay at full brightness.
 
 Global fades need the new host, gateway and node firmware. A device with
 older firmware stays bright. With an older gateway the step fails and names
@@ -346,6 +350,10 @@ default checked:
 A `degraded` outcome (e.g. an action targets a device the host doesn't
 know) does **not** trigger the abort — only outright `ok=False`
 terminates.
+
+A step whose group was deleted sends nothing and is `degraded` as well. In an
+Offset Group the other steps are still sent. A **Sync** step fails if a gateway
+did not send it.
 
 ### Scene scope on multi-network setups { #scene-scope-on-multi-network-setups }
 

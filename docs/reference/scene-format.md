@@ -266,12 +266,17 @@ end-to-end rules per OpCode.
 | `kind` | Required fields | Notes |
 |---|---|---|
 | `broadcast` | — | `recv3=FFFFFF`, body `groupId=255`. Every device acts. |
-| `groups` | `value` — non-empty list of int group ids in 1..254 | Each id is `recv3=FFFFFF` + body `groupId=id` (group-scoped broadcast at the wire). Length-1 is the common case ("send to one group"). Lists are sorted and de-duplicated on save. |
+| `groups` | `value` — non-empty list of int group ids in 0..254 | Each id is `recv3=FFFFFF` + body `groupId=id` (group-scoped broadcast at the wire). Length-1 is the common case ("send to one group"). Lists are sorted and de-duplicated on save. |
 | `except` | `value` — non-empty list of int group ids in 1..254 | All groups except these. Only in a [`fade`](#fade-global-fade). |
 | `device` | `value` — 12-char MAC hex (no colons) | Host normalises to upper-case. The wire emission keeps the device's stored `groupId` from the Host repository — `groupId=255` is **not** used as a fallback (see [Single-device pinned rule](broadcast-ruleset.md#single-device-pinned-rule)). |
 
-Group `0` ("Unconfigured") is forbidden as a productive scene
-target — the editor's group dropdowns hide it.
+Group `0` ("Unconfigured") reaches every device that has no group at that
+moment, for example after a restart.
+
+`"deleted": true` in a `groups` or `except` target says that the `0` in its
+`value` stands for a group that was deleted. The host sets it when a group is
+deleted. Such a target sends nothing to group 0; the other groups of the list
+are still addressed. The host drops the note when the list has no `0`.
 
 `sync` and `delay` actions have no `target`. The `offset_group`
 container has a `target` of its own (broadcast / groups only —

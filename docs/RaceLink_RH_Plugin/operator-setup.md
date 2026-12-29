@@ -147,7 +147,7 @@ If the group gets another number or is deleted, see
 |---|---|---|
 | This plugin | newer than v0.2.19 | The panel is missing. |
 | RaceLink_Host | newer than v0.1.9 | The panel is missing. |
-| Gateway firmware | newer than v0.1.10 | RotorHazard shows once that the gateway did not answer. No tints. |
+| Gateway firmware | newer than v0.1.10 | RotorHazard shows once that the gateway did not answer. No tints. Only the gateways of the start/finish group are asked. |
 | Node firmware (RaceLink_WLED) | newer than v0.1.14 | This device does not light up. |
 
 An [Ethernet network](../RaceLink_Host/ethernet-networks.md) has no
@@ -252,6 +252,13 @@ This is how multi-action choreographies get bound to events:
 author the scene in the WebUI, then bind it to the event in
 RotorHazard.
 
+### When an action fails
+
+RotorHazard shows a message that names the action and the reason, for example
+*RaceLink: scene 'start' failed, step 2: send_failed*. It comes once, and again
+only after the action has worked in between, because an event can fire many
+times in a race. The host's log has every failure.
+
 ---
 
 ## When groups get other numbers
@@ -271,8 +278,12 @@ RotorHazard shows a message that names what stopped working:
 | Start/finish group | *Off* |
 | Group for discovered devices | *New Group* |
 
-* **If you load another configuration** (a backup, for example), the plugin
-  goes by the names of the groups.
+* **If you load another configuration** (a snapshot, for example), settings
+  follow their group into it. A setting whose group is not part of it stops
+  like after a deletion and **is back as soon as that group is back**, unless
+  you have chosen another group since. This needs a snapshot made with
+  RaceLink_Host newer than v0.1.9; for an older one the plugin goes by the
+  names of the groups.
 * **Reload an open settings page of RotorHazard.** It gets the new numbers
   at once, but keeps the old names in its lists until you reload it.
 * **Changes made while the plugin does not run** cannot be followed, for

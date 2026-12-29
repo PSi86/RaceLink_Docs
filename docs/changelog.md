@@ -14,6 +14,60 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 > in the maintainer-internal engineering ledger and never reaches
 > this file.
 
+## Unreleased — Nothing gets lost on the way
+
+### Changed
+- **A channel change asks first who is there.** After a start of the host it
+  took all devices for switched off, told none of them, moved the gateway
+  alone and reported success. If a device does not answer, the dialog names it
+  now before anything changes. See
+  [Devices that do not answer](RaceLink_Host/multi-network.md#devices-that-do-not-answer).
+- **The step of a deleted group sends nothing.** Until now it reached every
+  device without a group, so all of them after a restart. The scene editor
+  marks such steps. Steps from groups that were deleted earlier still go to
+  Unconfigured, because they look the same as chosen ones; check them once.
+- **A snapshot of the configuration contains the scenes.** Loading one brings
+  them back. A snapshot from before has none; the present scenes stay then, and
+  the page says so.
+- **The Pair Assistant asks for the network** if several gateways are
+  attached, and refuses what would leave devices behind or put two networks on
+  one channel. Devices need not be switched off and on for it any more. See
+  [the four cases](RaceLink_Host/multi-network.md#setup-change-assistant).
+
+### Added
+- **RotorHazard shows when an event action has failed,** with the reason. See
+  [When an action fails](RaceLink_RH_Plugin/operator-setup.md#when-an-action-fails).
+- **The device table shows "dimmed?"** while the host does not know whether a
+  device is dimmed. It asks for that when the radio is free. The table used to
+  show nothing after a fade to 50 %, and *dimmed* after a fade to 100 %.
+- **After its start the host asks all known devices for their status,** so the
+  table shows who is there.
+
+### Fixed
+- **RotorHazard settings come back with their group.** Starting an empty
+  configuration or loading another one took the group from the quickset, the
+  start/finish tint and the event actions for good.
+- **With several gateways, a message to a group whose network has none** went
+  out on another gateway and counted as sent. The action fails now. A message
+  to Unconfigured or to all devices reaches every network, not the first one
+  only.
+- **A Channel Scan could move a device into another network,** and out of its
+  group, if it had just been switched on.
+- **An Offset Group was left out completely** if one of its steps had no
+  receiver. The other steps are sent now.
+- **A message that the gateway refused because it was busy** is sent again. It
+  was lost if devices do not answer that message, and the scene stopped.
+- **Answers that came after a busy gateway** are no longer too late for the
+  host.
+- **A Sync step that no gateway has sent** counts as failed.
+- **A gateway with old firmware no longer holds up every staging for 2 s**
+  because of the start/finish tint.
+
+### Breaking
+- **Programs that use `POST /api/onboarding/repair`** have to name the network
+  if several gateways are attached, see the
+  [Web API](reference/web-api.md#post-apionboardingrepair).
+
 ## Unreleased — See what the host is doing
 
 ### Changed

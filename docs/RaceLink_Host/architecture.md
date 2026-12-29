@@ -148,6 +148,9 @@ This table is the at-a-glance index; open the file for the contract.
 | `sync_service` | Thin wrapper for OPC_SYNC broadcast | Scene runner |
 | `discovery_service` | OPC_DEVICES broadcast + reply collection | Web `/api/discover`, task manager |
 | `status_service` | OPC_STATUS poll + reply reconciliation | Web `/api/status`, task manager |
+| `group_restore_service` | Gives devices their group back when a gateway is attached, then asks all known devices of the network for their status | Controller, configuration snapshots |
+| `dimming_watch` | Asks for the status after a fade or a colour, which have no answer, so that `dimmed` in the device list is what the device has reported. Waits until nobody needs the radio | TX listener, control and fade service |
+| `config_backup_service` | Snapshots of devices, groups, networks and scenes | Web `/api/state/*` |
 | `stream_service` | OPC_STREAM payload submission | Startblock service |
 | `startblock_service` | Startblock-program payload assembly + dispatch | Web `/api/specials/*`, scene runner |
 | `specials_service` | Per-capability device option metadata | Web editor schema, options dialog |
@@ -228,7 +231,8 @@ wire format is in the
 fx = app.services["track_effects"]
 
 # Before the race: 0xRRGGBB per seat, up to 16 seats.
-fx.send_seat_colors([0xFF0000, 0x00FF00, 0x0000FF])
+# ``groups``: those that will show a tint. Only their gateways get the colours.
+fx.send_seat_colors([0xFF0000, 0x00FF00, 0x0000FF], groups=[4])
 
 # During the race: on certain groups, or on a part of the lap in percent.
 fx.send_track_fx(0, groups=[4], level=100, duration_ms=1600)
@@ -255,7 +259,8 @@ least one did.
   60 ms apart.
 * **Older gateway firmware** drops the packets without an answer. A gateway
   that does not answer the colours gets no track effects until the colours
-  are sent again. The operator is told once.
+  are sent again. The operator is told once. After two races without an answer
+  the gateway is not asked again until it is connected again.
 
 ## Threading Model
 
@@ -513,9 +518,10 @@ a re-evaluated record.
 `racelink/services/rf_migration_service.py::migrate_network_to`
 is the four-phase pipeline:
 
-1. **Pre-check** — partition the network's devices into
-   `push` (need migration), `skipped_already_target`
-   (last_known_rf_config matches), `skipped_offline`.
+1. **Pre-check** — ask on the present channel who is there, because after a
+   host start nobody is known to be online. Restarted devices get their group
+   first: without one they ignore `OPC_RF_CONFIG`. With `stop_if_missing` the
+   pipeline ends here if a device does not answer, and nothing has changed.
 2. **Phase 1 — Device push.** Per device,
    `set_node_rf_config(target, transport=...)` via the *old*
    gateway. Each device reboots onto the new config.

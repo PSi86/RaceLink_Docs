@@ -99,7 +99,7 @@ The ASCII-only constants are below; on USB they appear after the
 | `OPC_CONFIG` | `0x05` | M2N | `OPC_ACK` | `P_Config` (5 B) | Configuration change (option + data) |
 | `OPC_SYNC` | `0x06` | M2N | RESP_NONE | `P_Sync` (4 B) | Fire armed effects at `ts24` |
 | `OPC_STREAM` | `0x07` | M2N | `OPC_ACK` | up to 128 B logical | Gateway fragments + reassembles |
-| `OPC_CONTROL` | `0x08` | M2N | `OPC_ACK` | variable (3..21 B) | Direct effect parameters |
+| `OPC_CONTROL` | `0x08` | M2N | none | variable (3..21 B) | Direct effect parameters |
 | `OPC_OFFSET` | `0x09` | M2N | RESP_NONE | variable (2..7 B) | Configure offset for ARM_ON_SYNC / OFFSET_MODE |
 | `OPC_GET_CONFIG` | `0x0A` | M2N | same opcode N→M | `P_GetConfig` (1 B) → `P_Config` (5 B) | Read-back of an `OPC_CONFIG`-style property |
 | `OPC_HEADLESS` | `0x0B` | M2N | RESP_NONE | `P_Headless` (2 B) | Headless-Mode catalog trigger; receivers expand via the shared catalog in `racelink_headless.h`. Broadcast-shaped. (Renamed 2026-05-17 — see §"Naming history" appendix.) |
@@ -660,9 +660,9 @@ until its next start.
 
 An accepted `OPC_PRESET` or `OPC_CONTROL` ends the dimming within its own
 transition time, unless it carries `RL_FLAG_KEEP_DIMMING`. An armed one
-does so when it fires. Everything else that sets the light ends it as well:
-the buttons on the node, the WLED page, a start block, headless mode and a
-change of the group. An
+does so when it fires. The buttons on the node, the WLED page, headless mode
+and a change of the group end it as well. Start block data (`OPC_STREAM`) and
+a new default brightness (`OPC_CONFIG` `0x09`) do not. An
 [indicator](#p_indicate-status-indicator-overlay-opc_indicate-2-b-fixed)
 is shown at full brightness.
 
@@ -867,8 +867,9 @@ Used at:
   auto-sync TX every 30 s when idle; if it fires while a host
   send is staged, the host sees an unexpected `EV_TX_REJECTED`.
   Migrating auto-sync to host-scheduled would close that small
-  race. Currently mitigated by the host retrying on
-  `REJECTED(txPending)` outcomes. The protocol-level race that
+  race. Currently mitigated by the host sending a refused message
+  up to three times, 60 ms apart. It does not repeat an `OPC_SYNC`: the
+  gateway keeps a refused one and sends it itself. The protocol-level race that
   blocked an earlier migration attempt — interval autosync
   materialising armed effects ahead of the scene's deliberate
   sync — is now resolved by the `SYNC_FLAG_TRIGGER_ARMED`

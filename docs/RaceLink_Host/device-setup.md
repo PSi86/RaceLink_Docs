@@ -47,7 +47,9 @@ decide what happens to the devices that have answered.
   devices.
 * **Group …**: the devices of that group.
 * **All groups**: every device in range, whatever group it is in. Use it to
-  see who is there, or to find a device that another host has set up.
+  see who is there. A device that another gateway has set up answers only
+  after it was switched off and on, because until then it listens to its own
+  gateway alone.
 
 ![Discover Devices dialog — Discover in, with Close and Start](../assets/screenshots/dialog_discover_devices.png)
 
@@ -67,7 +69,8 @@ happened** says what the search has done:
 | New device. Listed in the group it is in | It reported a group that exists here, in the same network. |
 | Unchanged | The device is in the group the host has for it. |
 | Had no group, got its group back | It was restarted. The host has sent its stored group, and the device has confirmed it. |
-| Group … was sent but not confirmed | The device did not confirm. The group is sent again when it answers next. |
+| Has not confirmed group … | The host has sent the group, the device did not confirm it. It is sent again when the device answers next. |
+| Group … was not sent yet | The device had no turn during the search. It is sent when the device answers next. |
 | Group … does not exist here, left as it is | See [below](#devices-that-report-a-group-that-does-not-exist). |
 | Taken out of group …, which is not its group here | The number is in use here for other devices, for example in another network. The device now has no group, so that it does not react to messages for that one. |
 
@@ -142,8 +145,9 @@ relabels the selected device.
 ### Delete a group
 
 The **✕** in a group's row in the sidebar deletes it at once. Its devices
-go to **Unconfigured**, and scene actions that target it target
-Unconfigured from then on. **All other groups keep their number**, so no
+go to **Unconfigured**, and scene steps that target it send nothing from then
+on. The scene editor marks them: *The group was deleted, this step sends
+nothing*. **All other groups keep their number**, so no
 other device needs a message. The number of the deleted group stays free;
 a new group is added at the end of the list and does not take it.
 
@@ -181,8 +185,9 @@ changes you have collected. Until all of them have been told no scene
 starts, because some devices would still react to their old number. In the
 same way nothing is changed while a scene runs.
 
-* **Scenes** follow their groups. Untick **Update the scenes** only if they
-  shall keep the numbers and target whichever group has them then.
+* **Scenes** follow their groups, and the step of a deleted group sends
+  nothing. Untick **Update the scenes** only if they shall keep the numbers
+  and target whichever group has them then.
 * **RotorHazard** follows as well: event actions, quickset, start/finish
   group and the group for discovered devices. See
   [what happens to these settings](../RaceLink_RH_Plugin/operator-setup.md#when-groups-get-other-numbers).
@@ -206,7 +211,9 @@ may react to the group that has this number now.
 
 A device does not keep its group when it is switched off. The host gives it
 back on its own: when the device is switched on, and for devices that were
-switched on earlier, when the host starts or a gateway is connected.
+switched on earlier, when the host starts or a gateway is connected. The host
+then also asks all known devices for their status, so the table shows a few
+seconds after the start who is there.
 
 **Re-sync group config** in the menu band sends every device its stored
 group again. Use it when a device reacts to the wrong group.

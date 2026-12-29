@@ -153,6 +153,7 @@ Returned by `/api/devices` and inside the `master` blob. Source:
   "groupId": 1,
   "group_pending": false,      // true: the node has not confirmed groupId yet
   "foreign_group": null,       // the number the node itself has, if no group here has it
+  "dimmed": false,             // by a global fade; null: not known until the next status
   "flags": 0,
   "configByte": 0,
   "presetId": 3,
@@ -342,7 +343,8 @@ have failed. Its result:
 | `unchanged` | The device is in the group it has reported, as before. |
 | `joined` | It is listed in the group it has reported, and was not before. |
 | `set` | It was sent `group`, and has confirmed it. |
-| `not_confirmed` | It has not confirmed `group`. The device row has `group_pending: true`. |
+| `not_confirmed` | It was sent `group` and has not confirmed it. The device row has `group_pending: true`. |
+| `not_sent` | It was not sent `group` yet, and gets it when it answers next. The device row has `group_pending: true`. |
 | `no_such_group` | No group has the number it reported. Nothing was changed, and `foreign_group` in the device row is that number. |
 
 **Response 409** if a task is already running.
@@ -689,7 +691,8 @@ group id, static group, [reserved name](#reserved-group-names)).
 ### `POST /api/groups/delete`
 
 Delete one group. Its number stays free, all other groups keep theirs. Its
-devices and the scene actions that target it go to `groupId=0`.
+devices go to `groupId=0`. The scene steps that target it are marked as
+[`deleted`](scene-format.md#target-discriminator) and send nothing.
 
 **Request body**: `{ "id": 2, "revision": "53fdf2dd" }`. `revision` is
 optional, see [`resort`](#post-apigroupsresort).
@@ -717,7 +720,8 @@ Give groups other numbers and delete groups, all in one step.
 * `null` in `order` leaves a number free. Without `null` all gaps are closed.
 * Every group appears exactly once, in `order` or in `delete`. Group 0 and
   static groups keep their number and may be given as `null`.
-* Scenes follow their groups; a deleted group becomes 0. With
+* Scenes follow their groups; a deleted group becomes 0, marked as
+  [`deleted`](scene-format.md#target-discriminator). With
   `carry_scene_references: false` they keep their numbers.
 
 **Response 200**:
@@ -849,6 +853,56 @@ alone: a `channel_id` always sets the frequency that the number has now.
 **Errors**: 400 (empty name, unknown region or channel, too close to
 another network), 404 (unknown network).
 
+### `POST /api/networks/<id>/migrate`
+
+Move a network to other radio settings: its devices first, then its gateway.
+Runs as the task `rf_migration`, see
+[Multi-Network](../RaceLink_Host/multi-network.md#devices-that-do-not-answer).
+
+**Request body**:
+```jsonc
+{
+  "target_rf_config": { ... },   // the P_RfConfig fields
+  "stop_if_missing": true,       // optional, default false: change nothing if a
+                                 // known device does not answer
+  "force_offline":   false       // optional: also send to devices that do not answer
+}
+```
+
+The task first asks on the present channel who is there. If `stop_if_missing`
+ends it, its result has `"ok": false`, `"stage": "missing"` and the MACs in
+`missing`. Without it the change goes on, and `missing` still names them.
+
+### `POST /api/onboarding/repair`
+
+The cases A, B and C of the
+[Pair Assistant](../RaceLink_Host/multi-network.md#setup-change-assistant).
+
+**Request body**:
+```jsonc
+{
+  "case": "B",
+  "params": {
+    "network_id":    "...",       // B and C: whose gateway does it. Required
+                                  // when more than one gateway is attached
+    "old_rf_config": { ... },     // B
+    "new_rf_config": { ... },     // B
+    "device_rf_config": { ... },  // C
+    "target_macs":   null         // A and B, optional: only these devices
+  }
+}
+```
+
+A answers with `{ "ok": <bool>, "result": {...} }`. B and C run as the tasks
+`onboarding_case_b` and `onboarding_case_c`. In their result, `error` says why
+the host has refused or stopped, `stranded` lists the devices of the network
+that do not answer with the new settings, and `unknown` (B) those that answered
+with the old settings but belong to another network or are new. These were not
+changed.
+
+**Errors**: 400 (`network_id` missing with several gateways, unknown, or
+without a gateway).
+
 ### `GET /api/channels`
 
 The [channel table](channels.md).
@@ -898,6 +952,28 @@ and the frequency as `channel_name`.
 ---
 
 ## Persistence
+
+### `GET /api/state/backups`
+
+The snapshots of the configuration, newest first. A snapshot holds devices,
+groups, networks and scenes; RL presets are shared by all configurations.
+`counts` in each row says how many. It has no `scenes` if the snapshot comes
+from an older host. `POST /api/state/backups` (`{"label": "..."}`) makes one,
+`DELETE /api/state/backups/<id>` deletes it.
+
+### `POST /api/state/backups/<id>/restore`
+
+Replace the configuration with a snapshot, after making one of the present
+state. A snapshot without scenes leaves the present scenes as they are. They
+may then address other groups than before.
+
+**Errors**: 400 (unknown, or written by a newer host; `{"force": true}`
+loads it all the same).
+
+### `POST /api/state/clear`
+
+Make a snapshot, then start with an empty configuration: no devices, groups or
+scenes, and one network.
 
 ### `POST /api/save`
 

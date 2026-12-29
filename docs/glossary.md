@@ -28,6 +28,8 @@ network-agnostic (no badge) and adopts the network — and
 Group ids are `1..254`. A group keeps its id until you give it another
 one: when a group is deleted its id stays free, and the others do not move
 up. See [Manage groups](RaceLink_Host/device-setup.md#manage-groups).
+Inside the host every group also has a `uid`, which stays with it when its
+number or name changes. It never goes out on the radio.
 Group `0` is the synthetic "Unconfigured"
 group every newly-discovered device starts in. Group `255` is the
 broadcast id (sent to every device). The full per-opcode rules
@@ -37,10 +39,10 @@ for who-acts-on-what are in the
 ### Group 0 / "Unconfigured"
 
 The synthetic group that newly-discovered devices land in. It also lists
-devices that [report a group that does not exist here](RaceLink_Host/device-setup.md#devices-that-report-a-group-that-does-not-exist). Devices in
-group 0 cannot be the target of a scene action; assign them to a real
-group before saving scenes. The scene editor hides group 0 from
-target dropdowns.
+devices that [report a group that does not exist here](RaceLink_Host/device-setup.md#devices-that-report-a-group-that-does-not-exist). A scene step
+can target it, and then reaches every device that has no group at that
+moment. The step of a deleted group is something else: it
+[sends nothing](reference/scene-format.md#target-discriminator).
 
 ### All Devices (Broadcast)
 

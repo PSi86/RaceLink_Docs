@@ -145,13 +145,14 @@ a note with the frequency. To move it:
 3. Confirm the migration. The devices move first, then the gateway,
    and the host checks that every device came back.
 
-A device that was switched off stays on the earlier frequency:
+If a device does not answer, the host [asks you](#devices-that-do-not-answer)
+before it changes anything. One that you leave out stays on the earlier
+frequency:
 
 1. Run a [Channel Scan](#channel-scan-stranded-device-recovery) of all
    channels to find it.
-2. Switch the device off and on. It then starts without a group, which
-   the next step needs.
-3. Open the Pair Assistant, case **B**. Under **Old RF settings** pick
+2. Open the Pair Assistant, case **B**, and choose the network if several
+   gateways are attached. Under **Old RF settings** pick
    the frequency from the group **Used by earlier versions**, under
    **New RF settings** the network's channel.
 
@@ -250,10 +251,11 @@ is already in flight.
 
 The four phases:
 
-1. **Pre-check** — list every device on the network. Skip
-   those already on the target config (their
-   `last_known_rf_config` matches). Optionally skip offline
-   devices; the operator can override that from the wizard.
+1. **Pre-check** — ask on the present channel which devices of the
+   network are there. Restarted ones get their group first,
+   because without one they accept no settings. If a known
+   device does not answer, the host
+   [stops here and asks you](#devices-that-do-not-answer).
 2. **Phase 1 — Device push.** For each remaining device the
    host sends `OPC_RF_CONFIG(target)` via the current
    (old-config) gateway. Each device validates, persists to
@@ -276,6 +278,17 @@ how many devices have been found on the new channel.
 
 A successful migration flips the bind state back to `bound`
 on the SSE channel; the wizard closes itself.
+
+### Devices that do not answer
+
+A device that is switched off does not hear of the new channel. The dialog
+names the devices that did not answer. At that moment the gateway and all
+devices still have the old settings.
+
+* **Ask again** — after you have switched them on.
+* **Change the others** — the named devices stay on the old channel. A
+  Channel Scan finds them later.
+* **Cancel** — nothing changes.
 
 ## Channel Scan (stranded-device recovery)
 
@@ -310,9 +323,11 @@ The result panel shows a per-channel table:
   discovery dialog with the scanned channel as the active one,
   or migrate them in via a temporary network.
 
-The scan is read-only at the device level — it doesn't push
-any settings, only observes. Stranded devices stay on their
-own NVS-persisted channels until you explicitly migrate them.
+The scan only looks. It gives no device other settings, another group or
+another network, whatever channel the gateway is on at that moment. To bring a
+found device to its network, run case **B** of the
+[Pair Assistant](#setup-change-assistant) with the channel that the scan
+has shown.
 
 ## Per-gateway pills
 
@@ -414,16 +429,34 @@ gateway change — pick the situation that matches your setup:
   group-assignment sweep that re-binds every known device. No radio
   settings entered.
 * **B — Devices on old settings, migrate to new.** The gateway briefly
-  switches to the *old* settings, discovers the devices, pushes the
-  *new* settings per device, then persists the new settings on the
-  gateway. You pick both as a **Region + Channel** from the channel
-  table (see [Region & Channels](../reference/channels.md)).
-* **C — Bring the gateway to the devices' settings.** The gateway adopts
-  the devices' radio settings and reboots; natural re-discovery follows.
-  Pick the device-side **Region + Channel**.
-* **D — Device settings unknown.** Recovery hints only — recover the old
-  settings from a backup and use case B, or factory-reset the affected
-  devices via the boot-counter recovery path.
+  switches to the *old* settings and looks for devices, in whatever group they
+  are. Those of its network get the *new* settings, then the gateway takes
+  them itself and restarts. You pick both as a **Region + Channel** from the
+  channel table (see [Region & Channels](../reference/channels.md)).
+* **C — Bring the gateway to the devices' settings.** The gateway takes the
+  devices' radio settings and restarts, and its network has them from then
+  on. Pick the device-side **Region + Channel**.
+* **D — Device settings unknown.** Run a
+  [Channel Scan](#channel-scan-stranded-device-recovery) and use the channel it
+  shows in case B. If it finds nothing, take the old settings from a backup, or
+  factory-reset the affected devices via the boot-counter recovery path.
+
+With several gateways, B and C ask for the **network of these devices**: its
+gateway does the work. A device that answers but is in another network, or is
+new, stays as it is, and the result says how many there were. Only a network
+without any device takes what it finds.
+
+The host refuses B and C and says why, without changing anything, if
+
+* the new channel is used by another network,
+* the old settings are those of another network, whose gateway reaches these
+  devices anyway,
+* devices of the network are on the gateway's present channel and would stay
+  behind. Change the channel in the Network Manager then, which takes them
+  along.
+
+At the end the result lists the devices of the network that do not answer with
+the new settings.
 
 For B and C the dialog pre-selects the channel matching the gateway's
 current settings, so the common "align to what the gateway already has"
@@ -547,6 +580,8 @@ as `{"mode": "auto"}` — no migration required.
 | Explicit-mode, one of the listed networks is deleted | The id is silently dropped from the runtime scope; sidebar shows an amber dot until the operator reconciles |
 | Explicit-mode, every listed network is deleted | Scope resolves empty; broadcasts are NOT fanned out (no silent widening back to "all attached"). Run records `error="scope_resolved_empty"` and marks the action degraded |
 | Explicit-mode + action target outside scope at save | Rejected with HTTP 400 — operator must fix the action or widen the scope before saving |
+| The network of a group has no gateway attached | The message is not sent and the action fails (`send_failed`). It does not go out on another gateway |
+| A step targets a deleted group | Nothing is sent for it, the action is degraded |
 
 ### Limits today
 

@@ -203,8 +203,10 @@ If a device does not answer, the text says so: `Gate 3, no answer yet,
 attempt 2 of 3`. Afterwards the header shows the result, such as `4
 confirmed, 1 did not answer`. Hover the text for the technical details.
 
-The dialogs show the same for the task that you have started in them. You can
-close a dialog while its task runs; the header goes on showing it.
+The dialogs show the same for the task that you have started in them. The task
+goes on when you close the dialog, and the header goes on showing it. Three
+dialogs stay open until their task is done: **Discover Devices**, the firmware
+update and **WLED Presets**.
 
 ---
 

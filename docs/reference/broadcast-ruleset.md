@@ -178,6 +178,13 @@ about who takes part.
 "All groups" is "all except" with an empty list. It reaches group 0
 (Unconfigured) as well.
 
+### Which gateways send a message to a group { #which-gateways }
+
+A group belongs to one network, so its messages go to the gateway of that
+network. If none is attached, the message is refused; another gateway would
+reach nobody. Group 0 and 255 belong to no network. Their messages go to every
+network that has devices in them.
+
 ### Single-device PRESET / CONTROL / OFFSET pinned rule { #single-device-pinned-rule }
 
 When the Host targets a single device with `OPC_PRESET`,
