@@ -25,7 +25,10 @@ device whose `groupId` matches. A group holds devices from **one
 network-agnostic (no badge) and adopts the network — and
 [kind](#network-kind) — of the first device that joins it.
 
-Group ids are `1..254`. Group `0` is the synthetic "Unconfigured"
+Group ids are `1..254`. A group keeps its id until you give it another
+one: when a group is deleted its id stays free, and the others do not move
+up. See [Manage groups](RaceLink_Host/device-setup.md#manage-groups).
+Group `0` is the synthetic "Unconfigured"
 group every newly-discovered device starts in. Group `255` is the
 broadcast id (sent to every device). The full per-opcode rules
 for who-acts-on-what are in the

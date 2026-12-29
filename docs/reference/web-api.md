@@ -119,6 +119,7 @@ Returned by `/api/devices` and inside the `master` blob. Source:
   "dev_type_caps": ["WLED"],
   "caps": 2,
   "groupId": 1,
+  "group_pending": false,      // true: the node has not confirmed groupId yet
   "flags": 0,
   "configByte": 0,
   "presetId": 3,
@@ -563,10 +564,20 @@ Broadcast (`mac == "FFFFFF"`) is rejected (else 400).
 
 ### `GET /api/groups`
 
-**Response 200**: `{ "ok": true, "groups": [<group row>, ...] }`.
+**Response 200**:
+```jsonc
+{
+  "ok": true,
+  "groups":   [ <group row>, ... ],
+  "slots":    18,            // one more than the highest number, free ones included
+  "reserved": [],            // numbers of static groups that are not listed
+  "revision": "53fdf2dd"     // changes when a number stands for another group
+}
+```
 
 The synthetic group `id=0` ("Unconfigured") is always included. The
-legacy "All WLED Nodes" entry is filtered out.
+legacy "All WLED Nodes" entry is filtered out. A number below `slots` that
+is neither listed nor reserved is free: its group was deleted.
 
 ### `POST /api/groups/create`
 
@@ -578,9 +589,17 @@ legacy "All WLED Nodes" entry is filtered out.
 }
 ```
 
+The group gets the number after the last one. Free numbers are not taken.
+
 **Response 200**: `{ "ok": true, "id": <new gid> }`.
 
-**Errors**: 400 (`name` empty/missing).
+**Errors**: 400 (`name` empty/missing or
+[reserved](#reserved-group-names), or no number left: 254 is the last one).
+
+#### Reserved group names
+
+*Unconfigured*, *All WLED Nodes* and *All WLED Devices*, in any case. The
+host gives them a meaning of its own.
 
 ### `POST /api/groups/rename`
 
@@ -592,29 +611,67 @@ legacy "All WLED Nodes" entry is filtered out.
 `id` validated by `require_int(label="group id")`.
 
 **Response 200**: `{ "ok": true }`. **Errors**: 400 (missing id, invalid
-group id, static group).
+group id, static group, [reserved name](#reserved-group-names)).
 
 ### `POST /api/groups/delete`
 
-Devices in the deleted group move to `groupId=0`; devices in
-higher-indexed groups have their `groupId` decremented. Scene actions
-referencing the deleted group are renumbered via
-`SceneService.renumber_group_references()`. Nothing is sent to the
-devices: call [`POST /api/groups/force`](#post-apigroupsforce) afterwards.
+Delete one group. Its number stays free, all other groups keep theirs. Its
+devices and the scene actions that target it go to `groupId=0`.
 
-**Request body**: `{ "id": 2 }`.
+**Request body**: `{ "id": 2, "revision": "53fdf2dd" }`. `revision` is
+optional, see [`resort`](#post-apigroupsresort).
+
+**Response 200** and **errors**: as for
+[`resort`](#post-apigroupsresort). In addition `moved_devices` (same as
+`devices_changed`), `renumbered_devices` (always 0) and `renumbered_scenes`
+(same as `scenes_changed`) from the time when the groups behind the deleted
+one moved up.
+
+### `POST /api/groups/resort`
+
+Give groups other numbers and delete groups, all in one step.
+
+**Request body**:
+```jsonc
+{
+  "order":  [0, 3, 1, null, 4],     // index = new number, value = present one
+  "delete": [2],                    // optional
+  "carry_scene_references": true,   // optional; default true
+  "revision": "53fdf2dd"            // optional; from GET /api/groups
+}
+```
+
+* `null` in `order` leaves a number free. Without `null` all gaps are closed.
+* Every group appears exactly once, in `order` or in `delete`. Group 0 and
+  static groups keep their number and may be given as `null`.
+* Scenes follow their groups; a deleted group becomes 0. With
+  `carry_scene_references: false` they keep their numbers.
 
 **Response 200**:
 ```jsonc
 {
   "ok": true,
-  "moved_devices": 3,
-  "renumbered_devices": 5,
-  "renumbered_scenes": 2
+  "mapping": { "1": 2, "2": 0, "3": 1 },  // present -> new number, only changes
+  "deleted": [2],
+  "scenes_changed": 2,
+  "devices_changed": 5,
+  "devices_offline": 1,       // of these; they get the number when they answer
+  "task": <task snapshot>     // null: no device that is online is concerned
 }
 ```
 
-**Errors**: 400 (missing id, invalid group id, static group).
+The devices are told in a TaskManager job named `transfer_groups`, one
+SET_GROUP per device. Its result has `{changed, skipped_offline, timed_out,
+total}`. No scene starts until it has finished. A device that could not be
+told has `group_pending: true` in its [row](#device-row) until it confirms
+the number.
+
+**Errors**, nothing is changed then:
+
+* 400: invalid order, unknown or static group, more than 254 numbers.
+* 409: a scene or another task is running, or the groups are not those of
+  `revision` any more (`detail.code` is `stale_revision`).
+* 500: the scenes could not be saved.
 
 ### `POST /api/groups/force`
 
@@ -630,7 +687,8 @@ Re-broadcast every device's stored `groupId` to the network
 * `skipOffline=false` (default): pushes SET_GROUP to *every* device,
   including offline ones — the operator's "re-sync ALL" semantic.
 * `skipOffline=true`: skips offline devices. They get their group at
-  their next start.
+  their next start, or, if it was changed while they were out of reach,
+  when they answer the next status query.
 
 **Response 200**: `{ "ok": true, "task": <task snapshot> }`.
 Task `meta` carries `{stage, index, total, addr, message, skipOffline}`.
@@ -1113,22 +1171,30 @@ Create a scene.
   "label":         "Race start",
   "actions":       [ /* per scene-format.md */ ],
   "key":           "race-start",     // optional; auto-generated if omitted
-  "stop_on_error": true              // optional; default true
+  "stop_on_error": true,             // optional; default true
+  "group_names":   { "5": "Pit Wall" } // optional, see below
 }
 ```
 
+`group_names` protects against scenes that were edited while the groups
+got other numbers. A scene names its groups by number; give the names you
+have shown to the operator for these numbers. If one of them has another
+name now, or is gone, the request is refused with 409 and `detail.code`
+`groups_changed`. `PUT` and `run` take the same field.
+
 **Response 200**: `{ "ok": true, "scene": <scene> }`. Emits SSE
 refresh with scope `SCENES`. **Errors**: 400 (validation: missing
-label, invalid actions).
+label, invalid actions); 409 (`groups_changed`).
 
 ### `PUT /api/scenes/<key>`
 
 Update a scene. All body fields optional.
 
-**Request body**: `{ "label": "...", "actions": [...], "stop_on_error": true }`.
+**Request body**: `{ "label": "...", "actions": [...], "stop_on_error": true,
+"group_names": {...} }`.
 
 **Response 200**: `{ "ok": true, "scene": <scene> }`. Emits SSE
-`SCENES` refresh. **Errors**: 400; 404.
+`SCENES` refresh. **Errors**: 400; 404; 409 (`groups_changed`).
 
 ### `DELETE /api/scenes/<key>`
 

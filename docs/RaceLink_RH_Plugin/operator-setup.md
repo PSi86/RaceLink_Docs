@@ -125,9 +125,8 @@ It is **off** until you choose a group.
 | **`rl_fx_strength`** | Tint strength (%) | 80 | How much of the seat's colour is mixed in, 0 to 100. The devices correct the brightness afterwards, so low values are hardly visible. |
 | **`rl_fx_duration_ms`** | Tint duration (ms) | 1600 | Total time including fading in and out. The devices take at least 800 ms. |
 
-If you reorder groups, the setting stays with the chosen group. If you
-delete that group, the setting goes back to *Off* and RotorHazard shows a
-message.
+If the group gets another number or is deleted, see
+[When groups get other numbers](#when-groups-get-other-numbers).
 
 ### What you see at the gate
 
@@ -245,10 +244,42 @@ Single SELECT field: `rl_action_scene` (scene picker).
 
 Refreshes on `SCENES` scope (scene CRUD).
 
+A scene does not start while the host tells devices their new group
+number. The log then says *"The groups are being updated"*.
+
 Use case: "On `RACE_START`, run scene 'Race Start Cascade'."
 This is how multi-action choreographies get bound to events:
 author the scene in the WebUI, then bind it to the event in
 RotorHazard.
+
+---
+
+## When groups get other numbers
+
+RotorHazard stores the number of a group. When you give groups other
+numbers in the WebUI, the plugin changes the stored numbers so that every
+setting stays with its group: **`rl_quickset_group`**,
+**`rl_assignToGroup`**, **`rl_fx_start_group`**, and the groups in the
+event actions.
+
+If you **delete** a group, its settings have no group any more, and
+RotorHazard shows a message that names what stopped working:
+
+| Setting | Afterwards |
+|---|---|
+| Event action, quickset | **— no group —**. It sends nothing and says so in RotorHazard. |
+| Start/finish group | *Off* |
+| Group for discovered devices | *New Group* |
+
+* **If you load another configuration** (a backup, for example), the plugin
+  goes by the names of the groups.
+* **Reload an open settings page of RotorHazard.** It gets the new numbers
+  at once, but keeps the old names in its lists until you reload it.
+* **Changes made while the plugin does not run** cannot be followed, for
+  example with the standalone host on a copy of the data.
+* **Event actions are not held back.** An event action that addresses a
+  single group while the devices are being told may reach a device that
+  still has its old number. Change the groups between races.
 
 ---
 

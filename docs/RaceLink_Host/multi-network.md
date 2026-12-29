@@ -565,8 +565,8 @@ belongs to which network. Since network membership lives at the
 group level
 (one network per group), the move is always group-granular: every
 member device follows its group. The WebUI exposes a single entry
-point — the sidebar's **Manage groups** dialog — which combines
-drag-reorder with multi-group network migration in one panel.
+point — the sidebar's **Manage groups** dialog, which also changes the
+[group numbers](device-setup.md#manage-groups).
 
 ### Where to start a move
 
@@ -574,7 +574,7 @@ Open the **Manage groups** dialog from the sidebar toolbar (the ↕
 button next to **+** above the groups list). The dialog lists every
 group with its current network badge on the right and a checkbox on
 the left. Tick one or more rows, pick a **Target** network, click
-**Move N selected**.
+**Move N selected**. Changed numbers have to be applied or reset first.
 
 Static groups (`Unconfigured`, group `0`, plus `All WLED Nodes`) are
 network-agnostic by design — their checkbox is disabled. An **empty

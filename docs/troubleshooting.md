@@ -82,7 +82,26 @@ continue. Check the masterbar's task summary for the per-device count.
 → [`RaceLink_Host/device-setup.md`](RaceLink_Host/device-setup.md)
 §"Bulk actions".
 
+### A device reacts to the wrong group
+
+* The device table shows **not confirmed** next to its group: it was off or
+  out of reach when its group changed. Bring it into range and query its
+  status, then the host sends the group again.
+* It is not marked: send all groups again with **Re-sync group config**.
+
+→ [`RaceLink_Host/device-setup.md`](RaceLink_Host/device-setup.md)
+§"Devices that have not confirmed their group".
+
 ## Scenes
+
+### "The groups are being updated" or "The groups have changed"
+
+* **"The groups are being updated. Try again in a moment."** The host is
+  sending new group numbers to the devices. The scene did not start.
+* **"The groups have changed: 5 was …"** The scene was open while someone
+  changed the groups, and one of its numbers stands for another group now.
+  Nothing was saved or run. The editor shows the present groups; check the
+  targets, then save or run again.
 
 ### "Run reports OK but nothing happens"
 

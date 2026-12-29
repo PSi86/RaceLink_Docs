@@ -99,19 +99,33 @@ relabels the selected device.
 > (group 0) is always allowed — it's the cross-network sink. See
 > [Multi-Network §Boundary enforcement](multi-network.md#boundary-enforcement).
 
-### Manage groups (reorder + move between networks)
+### Delete a group
 
-![Manage groups dialog — reorder handles, per-group network badges, multi-select checkboxes, "Update scene references" toggle, and a Move-selected-to-network panel](../assets/screenshots/dialog_manage_groups.png)
+The **✕** in a group's row in the sidebar deletes it at once. Its devices
+go to **Unconfigured**, and scene actions that target it target
+Unconfigured from then on. **All other groups keep their number**, so no
+other device needs a message. The number of the deleted group stays free;
+a new group is added at the end of the list and does not take it.
 
-The **↕ Manage groups** button beside **+** opens a dialog that
-combines two independent actions — apply either or both without
-closing it:
+To delete several groups, or to close the free numbers, use **Manage
+groups**.
 
-* **Reorder** — drag the handles to change group order. Leave **Update
-  scene references to match the new order** ticked (the default) so
-  scene actions follow the group by its new id; untick only if you
-  want scenes to follow the slot number instead.
-* **Move groups between networks** — tick one or more groups (their
+### Manage groups
+
+![Manage groups dialog — reorder handles, per-group network badges, multi-select checkboxes, "Update the scenes" toggle, and a Move-selected-to-network panel](../assets/screenshots/dialog_manage_groups.png)
+
+The **↕ Manage groups** button beside **+** opens a dialog for two
+things:
+
+* **Numbers.** The number of a group is its place in the list. It is what
+  the devices react to, and offset effects calculate the delay from it.
+  Drag a group to give it another number, delete groups, or click **Close
+  gaps** so that the groups behind a free number move up. This is a draft:
+  **nothing changes until you click Apply.** Below the list you see how many
+  groups get a new number, how many devices need a message, how many of them
+  are offline, and which scenes change. **Reset** drops the draft.
+* **Move groups between networks** — apply or reset the numbers first,
+  then tick one or more groups (their
   current network badge is shown on the right, if assigned), pick a
   **Target** network, and click **Move selected**. Static groups
   (`Unconfigured`, `All WLED Nodes`) are network-agnostic and can't be
@@ -121,6 +135,33 @@ closing it:
   own. The full offline-handling (Block / Skip / Force) is in
   [Multi-Network §Move groups between networks](multi-network.md#move-groups-between-networks).
 
+**What happens when you click Apply.** The host changes everything in one
+step and then tells the devices concerned, one message each, however many
+changes you have collected. Until all of them have been told no scene
+starts, because some devices would still react to their old number. In the
+same way nothing is changed while a scene runs.
+
+* **Scenes** follow their groups. Untick **Update the scenes** only if they
+  shall keep the numbers and target whichever group has them then.
+* **RotorHazard** follows as well: event actions, quickset, start/finish
+  group and the group for discovered devices. See
+  [what happens to these settings](../RaceLink_RH_Plugin/operator-setup.md#when-groups-get-other-numbers).
+* **If someone else changes the groups** while your draft is open, you
+  cannot apply it any more. Reset it and start again from the present list.
+
+### Devices that have not confirmed their group
+
+A device that was off or out of reach when its group changed does not know
+its new number. The device table marks it as **not confirmed**, and so
+does the Manage groups dialog. Until then the device may still react to its
+previous number. The host sends the number again as soon as it hears from
+the device: when you query its status, when you search for devices, or when
+it is switched on.
+
+A free number is the safe choice as long as devices are missing: nobody
+else uses it. If you close the gaps, a device that still has an old number
+may react to the group that has this number now.
+
 ### Re-sync group config
 
 A device does not keep its group when it is switched off. The host gives it
@@ -128,17 +169,15 @@ back on its own: when the device is switched on, and for devices that were
 switched on earlier, when the host starts or a gateway is connected.
 
 **Re-sync group config** in the menu band sends every device its stored
-group again. Use it when a device reacts to the wrong group, and after
-deleting or reordering groups while devices were switched on: the groups
-get new numbers, and the devices learn them only this way or at their next
-start.
+group again. Use it when a device reacts to the wrong group.
 
 ![Re-sync group config dialog — explainer, "Skip offline devices" toggle, Close / Re-sync](../assets/screenshots/dialog_resync_groups.png)
 
 Online devices ACK in ~300 ms; offline devices time out at ~4.7 s
 each unless you tick **Skip offline devices**. A skipped device gets its
-group at its next start; one that was only out of reach keeps its old
-group. Leave it unchecked to push to every known device now.
+group at its next start; one whose group was changed while it was out of
+reach gets it when it answers the next status query. Leave it unchecked to
+push to every known device now.
 
 ### Devices that won't auto-pair — Pair Assistant
 

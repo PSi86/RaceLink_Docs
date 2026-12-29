@@ -14,6 +14,44 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 > in the maintainer-internal engineering ledger and never reaches
 > this file.
 
+## Unreleased — Groups keep their numbers
+
+### Changed
+- **Deleting a group leaves its number free.** All other groups keep
+  theirs, and only the devices of the deleted group get a message. Until
+  now all groups behind it moved up, and devices that were not told went on
+  reacting to their old number.
+- **Manage groups collects your changes.** Reorder groups, delete several
+  and close gaps, then apply it all at once. Each device gets at most one
+  message. The dialog shows beforehand what will change. See
+  [Manage groups](RaceLink_Host/device-setup.md#manage-groups).
+- **No scene starts while devices are being told their new number,** and
+  the numbers do not change while a scene runs.
+
+### Added
+- **The device table marks devices that have not confirmed their group.**
+  They get it as soon as they answer.
+- **RotorHazard settings follow their group.** This now includes the event
+  actions, the quickset and the group for discovered devices. If the group
+  was deleted they send nothing and say so. See
+  [When groups get other numbers](RaceLink_RH_Plugin/operator-setup.md#when-groups-get-other-numbers).
+
+### Fixed
+- **A search no longer puts a device into the wrong group.** A device that
+  reported the number of a deleted group was added to the group that had
+  this number by then.
+- **A scene that was open while the groups changed** is no longer saved or
+  run with the old numbers. The editor asks you to check it first.
+- *Re-sync group config* shows how many devices were reached.
+
+### Breaking
+- **Programs that use `POST /api/groups/delete`** can no longer expect the
+  groups behind the deleted one to move up. Use
+  [`POST /api/groups/resort`](reference/web-api.md#post-apigroupsresort)
+  to delete a group and close the gap.
+- **Update host and RotorHazard plugin together.** Older plugins offer free
+  numbers as a group named *(deleted)*, and so do older hosts.
+
 ## Unreleased — Global fade, and groups that come back on their own
 
 ### Added

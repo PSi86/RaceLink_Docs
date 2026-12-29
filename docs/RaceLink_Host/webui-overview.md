@@ -142,8 +142,8 @@ Above the list:
 * the **+** button to create a group, and the **↕ Manage groups**
   button beside it.
 
-Creating groups, assigning devices, and moving groups between networks
-are covered in [Discover & configure devices §Groups](device-setup.md#create-groups-and-assign-devices)
+Creating, deleting and renumbering groups, assigning devices, and moving
+groups between networks are covered in [Discover & configure devices §Groups](device-setup.md#create-groups-and-assign-devices)
 and [Multi-Network §Move groups between networks](multi-network.md#move-groups-between-networks).
 
 ---
