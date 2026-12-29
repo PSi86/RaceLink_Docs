@@ -62,6 +62,8 @@ the registry's fast-bucket key uses whichever the matcher advertises.
 |---|---|
 | `expected_count` | Stop after collecting this many matching events (`reason="count"`). For unicast 1-reply this is 1; for an N-device group ACK it equals `len(target_last3)`; for open-ended discovery sweeps a large sentinel (e.g. `2**31`) disables count-based exit and relies on idle/max only. |
 | `idle_timeout_s` | Once the first match has arrived, exit if no further match shows up for this many seconds (`reason="idle"`). `0.0` disables — the matcher uses `max_timeout_s` only (legacy unicast semantics). |
+| `first_timeout_s` | Give up after this many seconds if nothing at all has arrived (`"no_reply"`). `None` (default) = wait for `max_timeout_s`. |
+| `on_window` | Called as `(collected, window_s, deadline)` when the wait starts and after every match, from the waiting thread and without a lock. For showing how long a wait still takes. |
 | `max_timeout_s` | Hard ceiling from `register()`. Exits as `"max_timeout"` if at least one match arrived, `"no_reply"` if none. |
 
 ### Mutable state (registry-managed)
@@ -182,6 +184,7 @@ matcher = PendingMatcher(
     discriminator_value="IDENTIFY_REPLY",
     expected_count=2**31,                                # idle/max only
     idle_timeout_s=rf_timing.COLLECT_IDLE_TIMEOUT_S,
+    first_timeout_s=2.0,                                 # operator search, channel scan
     max_timeout_s=rf_timing.COLLECT_MAX_CEILING_S,
 )
 ```

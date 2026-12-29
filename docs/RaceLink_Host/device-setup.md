@@ -51,6 +51,12 @@ decide what happens to the devices that have answered.
 
 ![Discover Devices dialog — Discover in, with Close and Start](../assets/screenshots/dialog_discover_devices.png)
 
+While the search runs, there is a bar for each network. It empties while
+nobody answers and is full again after every answer. When it is empty, the
+search asks once more if devices have answered, in case an answer was lost.
+A network in which nobody answers is done after 2 s, or after 5 s on radio
+settings slower than SF7 at 125 kHz.
+
 **2. Look at the result.** The list shows each device that has answered, its
 network, the group it reported and the group the host has for it. **What
 happened** says what the search has done:

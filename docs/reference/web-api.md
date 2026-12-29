@@ -66,9 +66,24 @@ Returned by every route that starts a task-manager job (under the
   "rx_window_events": 0,
   "rx_count_delta_total": 0,
   "last_error": null,          // string when state="error"
-  "result": null               // task return value when state="done"
+  "result": null,              // task return value when state="done"
+  "waits": [                   // discover and channel_scan, else empty
+    {
+      "gateway_id": "AA:BB:CC:DD:EE:FF",
+      "round": 2, "rounds": 3, // the question is repeated until no further device answers
+      "answered": 5,           // different devices so far
+      "window_s": 0.6,         // length of the current wait
+      "remaining_s": 0.42,     // left of it when the snapshot was made
+      "done": false
+    }
+  ]
 }
 ```
+
+A wait starts again with every answer. `window_s` and `remaining_s` are
+`null` while the question is being sent and when the search is done on that
+gateway. The search is over when the task's `state` says so, not when
+`remaining_s` is 0.
 
 Task `name` values currently emitted by the API:
 `discover`, `status`, `bulk_set_group`, `force_groups`,
@@ -852,9 +867,12 @@ Task-manager job, see
 {
   "region": "EU868",
   "channel_ids": [1, 2],      // optional; without it: all channels and the retired frequencies
-  "identify_dwell_s": 2.0     // optional
+  "identify_dwell_s": 2.0     // optional; wait for the first answer, 1 to 10
 }
 ```
+
+Values outside 1 to 10 are set to the nearest limit. Anything that is not a
+number is answered with 400.
 
 The task result has one row per scanned frequency in `channels_result`.
 A row for a retired frequency has `"retired": true`, `"channel_id": null`

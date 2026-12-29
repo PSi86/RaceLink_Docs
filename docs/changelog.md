@@ -24,6 +24,10 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   See [Discover devices](RaceLink_Host/device-setup.md#discover-devices).
 - **All groups finds every device in range,** also one whose group does not
   exist on this host. It no longer asks for each group in turn.
+- **A search shows how long it still waits,** with one bar per network, and
+  so does the channel scan. The bar is full again after every answer.
+- **A search is faster.** A network in which nobody answers is done after 2 s
+  instead of 5 s. Radio settings slower than SF7 at 125 kHz keep the 5 s.
 
 ### Added
 - **The device table shows devices that report a group that does not exist
@@ -34,6 +38,8 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 ### Fixed
 - **A search could miss a device** when several answered at the same time. It
   asks again now until no further device answers.
+- **"Dwell per channel" of the channel scan had no effect.** Every channel
+  without an answer took 5 s, whatever was set.
 - **A device could be listed in a group of another network** when it reported
   the number of that group.
 - **A device that has not confirmed its new group is not shown as offline**

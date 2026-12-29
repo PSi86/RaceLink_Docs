@@ -286,12 +286,15 @@ SetupChangeAssistant's per-row "Run channel scan" action).
 3. Tick the channels to walk; defaults to every channel in
    the region. While all of them are ticked, the scan also covers the
    [frequencies that are no longer offered](../reference/channels.md#frequencies-that-are-no-longer-offered).
-4. Set the per-channel dwell. The default 2 s catches the
-   discovery-default reply window with margin.
+4. Set the per-channel dwell, 1 to 10 s. It is the time the scan
+   waits for the first answer on a channel. Devices answer within a
+   second, so the default of 2 s has a margin.
 5. Hit **Start scan**. The gateway volatile-switches onto each
-   channel (no NVS write), broadcasts `OPC_DEVICES`, dwells,
-   then moves on. After every channel the gateway is restored
-   to its pre-scan settings via another volatile switch.
+   channel (no NVS write), broadcasts `OPC_DEVICES` and listens.
+   Once a device has answered, the channel is done when no further
+   answer arrives for 0.6 s. The bar shows how long it still waits.
+   After the last channel the gateway is restored to its pre-scan
+   settings via another volatile switch.
 
 The result panel shows a per-channel table:
 
