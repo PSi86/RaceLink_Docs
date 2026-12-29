@@ -142,7 +142,7 @@ The following effects use only `strip.now`/`beatsin`/Trig and *appear* determini
 | Sinewave | 108 | `SEGENV.step += SEGMENT.speed/16` per frame | accumulation |
 | Fill Noise | 69 | `SEGENV.step += beatsin8_t(...)` per frame | accumulation |
 | Noise 16 (1–4) | 70–73 | `SEGENV.step += (1 + speed/16)` per frame | accumulation |
-| Theater Chase, Theater Chase Rainbow | 13, 14 | `SEGENV.step += SEGMENT.speed` per frame | accumulation |
+| Theater, Theater Rainbow, Chase 2 | 13, 14, 37 | `SEGENV.aux0` counts the steps from the start of the effect; the steps themselves follow `strip.now` | accumulation |
 
 ---
 
@@ -171,6 +171,56 @@ The most visually striking deterministic effects for showing per-group phase off
 7. **Blends (115)** — slow palette blending; subtle phase shift visible as a colour offset.
 
 For static scenes (no animation needed, but useful as known-deterministic baselines): **Solid (0)**, **Solid Pattern (83)**, **Solid Pattern Tri (84)**.
+
+---
+
+## Effects added to the list with WLED 16.1.0
+
+Until then the effect list of the host left out 29 effects of the firmware, because
+the script that makes the list skipped every line of `FX.h` with a comment behind
+the number. Three more are new in WLED 16.1.0. All 32 were checked in the source of
+16.1.0 with the checklist below. Only two of them are deterministic; both were in
+the table above already and carry the `*` in the host.
+
+| ID | Effect | `*` | Why not |
+|---:|---|:---:|---|
+| 11 | Scan Dual | yes | |
+| 52 | Running Dual | yes | |
+| 14 | Theater Rainbow | no | counts its steps from the start of the effect |
+| 19 | Dissolve Rnd | no | random |
+| 37 | Chase 2 | no | counts its steps from the start of the effect |
+| 44 | Tetrix | no | random |
+| 48 | Rolling Balls | no | random |
+| 49 | Fairy | no | random |
+| 51 | Fairytwinkle | no | random |
+| 60 | Scanner Dual | no | accumulates per frame |
+| 93 | Sinelon Dual | no | `beatsin` without a timebase |
+| 94 | Sinelon Rainbow | no | `beatsin` without a timebase |
+| 99 | Ripple Rainbow | no | random |
+| 102 | Candle Multi | no | random |
+| 103 | Solid Glitter | no | random |
+| 117 | Dynamic Smooth | no | random |
+| 151 | PacMan | no | accumulates per frame |
+| 161 | Shimmer | no | random |
+| 221 | Morse Code (new in 16.1.0) | no | counts its steps from the start of the effect |
+| 222 | Xmas Twinkle (new in 16.1.0) | no | random |
+
+The other twelve need a matrix. On a strip they show Solid:
+
+| ID | Effect | `*` | Why not |
+|---:|---|:---:|---|
+| 114 | Rotozoomer | no | accumulates per frame |
+| 118 | Spaceships | no | random |
+| 119 | Crazy Bees | no | random |
+| 120 | Ghost Rider | no | random |
+| 121 | Blobs | no | random |
+| 122 | Scrolling Text | no | accumulates per frame |
+| 123 | Drift Rose | no | `beatsin` without a timebase |
+| 124 | Distortion Waves | no | `beatsin` without a timebase |
+| 125 | Soap | no | random |
+| 126 | Octopus | no | accumulates per frame |
+| 127 | Waving Cell | no | passes the checklist, but was never tried on two devices |
+| 220 | Analog Clock 2D (new in 16.1.0) | no | shows the time of day of the device |
 
 ---
 
