@@ -55,21 +55,26 @@ canonical identifier across the validator, runner, and editor.
    ```
    The cost estimator picks up the new kind automatically — no
    changes there.
-6. **Capability mapping** in [`racelink/static/scenes.js`](../racelink/static/scenes.js)
-   (`requiredCapForKind`): if the new kind requires a device
-   capability (WLED / STARTBLOCK / etc.), return the cap string.
-   Without this entry the editor will *not* filter target
-   dropdowns for the new kind — and you'll re-introduce the
-   silent-success bug class C5 closed.
-7. **Frontend rendering** in `scenes.js`:
-   * Add `KIND_MY_NEW_KIND` (or just the string literal) to
-     `SCENE_KIND_LABELS` and `SCENE_KINDS_ORDER`.
-   * If the kind has parameters, add them to the editor schema in
-     step 3 — the generic `buildVarsRow` will render them. Custom
-     widgets (e.g. the offset_group config panel) need their own
-     `buildXyz` function.
-   * `defaultActionForKind(kind)`: return the seed shape for the
-     editor's "+ Add" button.
+6. **Widgets and targets** in `api_scenes_editor_schema`
+   ([`racelink/web/api.py`](../racelink/web/api.py)): one entry in
+   `ui_per_kind` for each variable (widget, limits, `default`, label), and
+   `target_kinds` if the kind has other targets than *Broadcast*, *Group*
+   and *Device*, as `fade` has. The validator from step 2 has to refuse
+   what the editor does not offer: a scene can also come from the
+   [Web API](../reference/web-api.md).
+7. **Editor.** The Vue editor builds the form from the schema of step 3, so
+   a kind with plain variables needs no change in `frontend/`. Two cases do:
+   * A start value other than the first option or the middle of a slider:
+     `defaultActionForKind` in
+     [`frontend/src/stores/scenes.ts`](https://github.com/PSi86/RaceLink_Host/blob/main/frontend/src/stores/scenes.ts).
+     Prefer a `default` in the schema.
+   * A form of its own, like `offset_group`: a component in
+     [`frontend/src/components/scenes/`](https://github.com/PSi86/RaceLink_Host/blob/main/frontend/src/components/scenes),
+     used in `SceneActionRow.vue`.
+
+   Then add the kind to `SceneActionKind` in `frontend/src/api/types.ts` and
+   rebuild the page with `npm run build` in `frontend/`; the result in
+   `racelink/static/dist/` is committed.
 8. **Tests** in [`tests/test_scenes_service.py`](../tests/test_scenes_service.py)
    (validator round-trip, edge cases) and
    [`tests/test_scene_runner_service.py`](../tests/test_scene_runner_service.py)
@@ -89,9 +94,8 @@ canonical identifier across the validator, runner, and editor.
 [ ] get_action_kinds_metadata entry
 [ ] dispatch_planner.py branch (the single source of truth — runner + estimator both consume it)
 [ ] scene_runner_service.py: _dispatch_op mapping if a new sender is needed; per-kind shim that delegates to _plan_and_execute
-[ ] scenes.js requiredCapForKind entry (if cap-gated)
-[ ] scenes.js SCENE_KIND_LABELS + SCENE_KINDS_ORDER
-[ ] scenes.js defaultActionForKind seed
+[ ] api_scenes_editor_schema: ui_per_kind entry, target_kinds (if the targets differ)
+[ ] frontend: SceneActionKind type, own form or start value (if needed), npm run build
 [ ] tests/test_dispatch_planner.py — pin the planner output for the new kind
 [ ] tests/test_dispatch_parity.py — runner + estimator agree on packet count & per-op sender
 [ ] tests for validator + runner-side adapter (degraded paths, etc.)
@@ -105,16 +109,30 @@ Adding an opcode means changing the wire format — coordinate across
 all three repos (Host, Gateway, WLED). The `tests/test_proto_header_drift.py`
 test will fail otherwise.
 
-> **The catalog headers ride with `racelink_proto.h`.** Two
-> WLED-neutral catalog headers — `racelink_headless.h` (scene
-> catalog) and `racelink_indicators.h` (indicator catalog) — are
-> distributed alongside `racelink_proto.h` and must stay
-> byte-identical across all four component repos. Drift in any of
-> them counts as a wire-format break the same way `racelink_proto.h`
-> drift does, since the symbolic ids carried by `OPC_HEADLESS` and
-> `OPC_INDICATE` are looked up against the receiver's local copy of
-> the catalog. Both files should be added to the drift-test
-> equivalence list as the Host repo grows them.
+### Shared headers { #shared-headers }
+
+Each shared header has one owner. Change it there and copy it to the other
+repositories.
+
+| Header | Owner | Copies in |
+|---|---|---|
+| `racelink_proto.h` — wire format, device types | RaceLink_Host | RaceLink_WLED, RaceLink_Gateway |
+| `racelink_indicators.h` — indicator catalog | RaceLink_WLED | RaceLink_Host, RaceLink_Gateway |
+| `racelink_headless.h` — headless mode, scene catalog | RaceLink_WLED | RaceLink_Gateway |
+| `racelink_transport_core.h`, `racelink_transport_common.h` — radio access | RaceLink_WLED | RaceLink_Gateway |
+
+In `RaceLink_WLED` the headers are in the root folder, in
+`RaceLink_Gateway` in `src/`. The host carries only the two headers its
+Python code mirrors. The Ethernet headers exist in `RaceLink_WLED` only,
+and the RotorHazard plugin has none.
+
+`tests/test_proto_header_drift.py` in the host repository compares every
+copy with its owner; line endings do not count. It needs the repositories
+next to each other in one folder and skips the ones that are missing. A
+difference in `racelink_proto.h`, or in an id of the two catalogs, means
+that two devices read the same bytes in different ways.
+
+### Steps
 
 **Files to touch:**
 
@@ -128,7 +146,7 @@ test will fail otherwise.
    * Add a `PacketRule` entry in `RULES[]` (direction + response
      policy + max body length).
 2. **Mirror in Gateway + WLED firmware repos**: copy the updated
-   `racelink_proto.h` byte-identically to
+   `racelink_proto.h` to
    `../RaceLink_Gateway/src/racelink_proto.h` and
    `../RaceLink_WLED/racelink_proto.h`. Verify with
    `pytest tests/test_proto_header_drift.py`.
@@ -164,7 +182,7 @@ test will fail otherwise.
 
 ```
 [ ] racelink_proto.h: OPC_* + PacketRule + struct/comment
-[ ] Mirror to Gateway + WLED repo (byte-identical)
+[ ] Copy to the Gateway + WLED repo
 [ ] Re-run gen_racelink_proto_py.py
 [ ] build_*_body in protocol/packets.py
 [ ] reply parse path in protocol/codec.py (if reply expected)
@@ -173,14 +191,14 @@ test will fail otherwise.
 [ ] tests/test_protocol.py round-trip
 [ ] tests/test_<service>.py orchestration
 [ ] tests/test_proto_header_drift.py passes (no manual change needed; just run it)
-[ ] PROTOCOL.md: opcode table + body layout
+[ ] wire-protocol.md: opcode table + body layout
 [ ] firmware-side handlers in Gateway + WLED
 ```
 
 ## Adding a new Headless scene to the catalog
 
 The Headless-Mode scene catalog lives in
-[`racelink_headless.h`](../racelink_headless.h)::`SCENE_CATALOG[]` and
+[`racelink_headless.h`](https://github.com/PSi86/RaceLink_WLED/blob/main/racelink_headless.h)::`SCENE_CATALOG[]` and
 is consumed by every receiver — adding a row means flashing every
 node that needs to display it. Older firmware silently drops unknown
 scene ids via `findSceneById() == nullptr`, so a partial roll-out is
@@ -189,7 +207,8 @@ up-to-date nodes).
 
 **Files to touch:**
 
-1. **Catalog header** [`racelink_headless.h`](../racelink_headless.h):
+1. **Catalog header** [`racelink_headless.h`](https://github.com/PSi86/RaceLink_WLED/blob/main/racelink_headless.h)
+   in RaceLink_WLED:
    * Append a new `SCENE_*` value to the `HeadlessSceneId` enum.
      **Append-only** — never reuse or renumber existing ids; they
      are wire-stable.
@@ -197,12 +216,10 @@ up-to-date nodes).
      (fxMode, speed, intensity, color1) plus the offset formula if
      the scene staggers across groups (`SCENE_FLAG_USE_OFFSET` +
      `offsetMode`, `offsetBase`, `offsetStep`).
-2. **Mirror to all three component repos** byte-identically: Host,
-   Gateway, WLED. Drift here is as serious as `racelink_proto.h`
-   drift (the receiver expects to look up the id against its local
-   table).
+2. **Copy it to `RaceLink_Gateway/src/`**, see
+   [Shared headers](#shared-headers). The host does not carry this header.
 3. **Firmware-side expansion** in
-   [`usermods/racelink_wled/racelink_wled.cpp`](https://github.com/PSi86/RaceLink_WLED/blob/main/racelink_wled.cpp)
+   [`racelink_wled.cpp`](https://github.com/PSi86/RaceLink_WLED/blob/main/racelink_wled.cpp)
    ::`applyLocalScene` — usually no code change needed; the catalog
    row drives the segment writes generically. Only add a code path
    when the scene needs a non-standard semantic (e.g.
@@ -212,8 +229,8 @@ up-to-date nodes).
    single-click cycles the catalog by index, so a new row is picked
    up automatically.
 5. **Doc** in
-   [`RaceLink_WLED/operator-setup.md`](../RaceLink_WLED/operator-setup.md)
-   §"Headless Mode" → Scenes table: add a row.
+   [`RaceLink_WLED/headless-mode.md`](../RaceLink_WLED/headless-mode.md)
+   §"Scenes": add a row.
 
 ## Persisting Headless-Master state across reboots
 
@@ -245,10 +262,9 @@ operator-visible reference is
    `headlessPersistDirty`, mutates the relevant overrides
    (counter → 0, registry → empty, `current.groupId` → 0,
    `headlessPersistedActive` → false), and sets
-   `configNeedsWrite = true` in one synchronous pass. Runtime-
-   override paths (Gateway takeover, autosync detection) leave
-   the registry intact — they are involuntary demotions where
-   later manual re-promotion benefits from the preserved data.
+   `configNeedsWrite = true` in one synchronous pass. Every way out
+   goes through this function, also the takeover by a Gateway, so
+   the registry never survives a step-down.
 4. **Proactive use of the registry.** On promotion (whether by
    5-click or by auto-resume), `enterHeadlessMode()` calls
    `startHeadlessReassign()` which arms the cursor in the
@@ -293,7 +309,7 @@ operator-visible reference is
 
 All WLED-neutral headless state structs + helper functions live in
 [`racelink_headless.h`](https://github.com/PSi86/RaceLink_WLED/blob/main/racelink_headless.h)
-under the `RaceLinkHeadless::` namespace — reusable byte-identically
+under the `RaceLinkHeadless::` namespace — reusable unchanged
 by external Gateway-side software (e.g. FPVGate). Notable members:
 
 | Header export | Purpose |
@@ -308,9 +324,8 @@ by external Gateway-side software (e.g. FPVGate). Notable members:
 
 The WLED-coupled side (`enterHeadlessMode` / `exitHeadlessMode` /
 `headlessBroadcastSync` / `headlessBroadcastCurrentScene` /
-`headlessSendTx` / `headlessAssignGroupTo` / `serviceHeadless`
-probe state machine) stays in
-[`racelink_wled.{h,cpp}`](https://github.com/PSi86/RaceLink_WLED/blob/main/usermods/racelink_wled/racelink_wled.h)
+`headlessSendTx` / `headlessAssignGroupTo` / `serviceHeadless`) stays in
+[`racelink_wled.{h,cpp}`](https://github.com/PSi86/RaceLink_WLED/blob/main/racelink_wled.h)
 because it touches `strip.timebase`, `bri`, `applyLocalIndicator`,
 `configNeedsWrite`, and the segment write API. The loop-pump methods
 on `UsermodRaceLink` (`serviceHeadlessPersist`,
@@ -321,9 +336,9 @@ WLED-side action.
 ## Time-critical TX via `scheduleSend(rl, buf, len, jitterMaxMs=0)`
 
 `RaceLinkTransport::scheduleSend()` in
-[`racelink_transport_core.h`](https://github.com/PSi86/RaceLink_WLED/blob/main/usermods/racelink_wled/racelink_transport_core.h)
-is the single TX-queue entry point shared byte-identically by Gateway,
-Host and WLED. Its `jitterMaxMs` parameter has three modes:
+[`racelink_transport_core.h`](https://github.com/PSi86/RaceLink_WLED/blob/main/racelink_transport_core.h)
+is the single TX-queue entry point, the same in the Gateway and the WLED
+node. Its `jitterMaxMs` parameter has three modes:
 
 | `jitterMaxMs` | `lbtEnable` | Behavior |
 |---:|---|---|
@@ -355,27 +370,29 @@ anyway) or the sender knows it's the only TXer on its side (Gateway).
 `rl_queueTxNoCad()` toggle workaround that flipped `lbtEnable` to
 false around the call. The previous WLED-side `scheduleSendNoLbt()`
 parallel function (introduced briefly) was also removed in the same
-unification pass. Cross-repo invariant: any change to `scheduleSend()`
-must be replayed byte-identically into the Gateway and Host copies of
-`racelink_transport_core.h` so `tests/test_proto_header_drift.py`
-stays green.
+unification pass. A change to `scheduleSend()` is made in RaceLink_WLED
+and copied to the Gateway, see [Shared headers](#shared-headers).
 
 ## Adding a new Indicator to the catalog
 
 The status-indicator catalog lives in
-[`racelink_indicators.h`](../racelink_indicators.h)::`INDICATOR_CATALOG[]`.
-Same drift-discipline as the scene catalog. Existing receivers
+[`racelink_indicators.h`](https://github.com/PSi86/RaceLink_WLED/blob/main/racelink_indicators.h)::`INDICATOR_CATALOG[]`.
+Existing receivers
 silently drop unknown indicator ids — forward-compatible.
 
 **Files to touch:**
 
-1. **Catalog header** [`racelink_indicators.h`](../racelink_indicators.h):
+1. **Catalog header** [`racelink_indicators.h`](https://github.com/PSi86/RaceLink_WLED/blob/main/racelink_indicators.h)
+   in RaceLink_WLED:
    * Append a new `IND_*` value to `IndicatorType`. **Append-only**.
    * Append a row to `INDICATOR_CATALOG[]`. **Animated only** —
      fxMode must be BREATH (3), STROBE (23), or another animated
      mode. STATIC (0) violates the project's animation rule for
      indicators. **Avoid pure RGB / W** for the same reason.
-2. **Mirror to all three component repos** byte-identically.
+2. **Copy it** to `RaceLink_Host` and `RaceLink_Gateway/src/`, see
+   [Shared headers](#shared-headers). If the host is to trigger the
+   indicator by name, add it to
+   [`racelink/domain/indicators.py`](../racelink/domain/indicators.py) too.
 3. **Trigger** — either local (`applyLocalIndicator(IND_*, dur)` in
    firmware) or wire (Host / Gateway emits `OPC_INDICATE(type=IND_*,
    durationSec=...)`). The duration is per-trigger, not in the
@@ -390,12 +407,12 @@ silently drop unknown indicator ids — forward-compatible.
      fires more often than once per ~200 ms should gate itself with
      a `lastTriggerAtMs` timestamp so consecutive triggers do not
      re-extend the indicator deadline into a sustained overlay. See
-     `headlessSendTx()` in [`racelink_wled.cpp`](https://github.com/PSi86/RaceLink_WLED/blob/main/usermods/racelink_wled/racelink_wled.cpp)
+     `headlessSendTx()` in [`racelink_wled.cpp`](https://github.com/PSi86/RaceLink_WLED/blob/main/racelink_wled.cpp)
      for the canonical pattern (used to drive `IND_PAIRING_TX` on the
      Headless Master for SET_GROUP sends only).
 4. **Doc** in
-   [`RaceLink_WLED/operator-setup.md`](../RaceLink_WLED/operator-setup.md)
-   §"Indicators" → Catalog table: add a row. Update the trigger
+   [`RaceLink_WLED/indicators.md`](../RaceLink_WLED/indicators.md)
+   §"Catalog": add a row. Update the trigger
    column with the new locally-fired site (if any) or note that the
    indicator is "wire-only" if no local code path fires it.
 
@@ -444,7 +461,7 @@ coherent piece of host logic.
 [ ] controller.py wiring
 [ ] web/api.py route(s) (if operator-facing)
 [ ] tests/test_my_service.py
-[ ] ARCHITECTURE.md service-table entry
+[ ] architecture.md service-table entry
 ```
 
 ## Adding a new task-manager-driven workflow
@@ -471,12 +488,16 @@ request returns immediately and the UI can subscribe to SSE
    `ctx.tasks.start("my_task_name", target_fn, meta={...})` where
    `target_fn` is a closure that calls the service method with the
    task manager. Return `{"ok": True, "task": ctx.tasks.snapshot()}`.
-3. **Frontend handler** in [`racelink/static/racelink.js`](../racelink/static/racelink.js)::`updateTask`:
-   add a branch for `name === "my_task_name"` that updates the UI
-   from the `meta`. Long-running ops with their own dialog (FW
-   update is the reference) keep the dialog open and render the
-   progress in-dialog; simpler ops can rely on the masterbar's
-   `taskDetail` span.
+3. **Display** in
+   [`frontend/src/utils/taskProgress.ts`](https://github.com/PSi86/RaceLink_Host/blob/main/frontend/src/utils/taskProgress.ts):
+   give the task a name in `TITLES`, a text for each new `stage` and, in
+   `taskSummary`, a sentence for its result. The header then shows the
+   running task without further code. Long-running ops with their own
+   dialog (FW update is the reference) render the progress in the dialog.
+   If the task waits for answers from the radio, fill `waits` as the
+   search does, see [Task snapshot](../reference/web-api.md#task-snapshot).
+   Decide whether it may start during a race and enter the route in
+   [`racelink/web/race_rules.py`](../racelink/web/race_rules.py).
 4. **Tests**: at minimum verify the route returns immediately
    (`{"ok": True, "task": {...running...}}`); deeper integration
    tests can exercise the meta-update path with a mock task
@@ -617,7 +638,7 @@ SSE layer crosses a thread boundary. Before submitting:
   [`tests/test_state_concurrency.py`](../tests/test_state_concurrency.py)
   pinning the contract.
 * **Never hold `state_repository.lock` across RF I/O** — see the locking-rule note in
-  ARCHITECTURE.md. The reference pattern is
+  architecture.md. The reference pattern is
   `_apply_device_meta_updates` in api.py.
 * **Name your threads** (`name="rl-<purpose>"`). This is a project
   convention; new threads without a name
@@ -755,10 +776,10 @@ WLED source ──► gen_wled_metadata.py ──► racelink/domain/wled_*.py
                             GET /racelink/api/rl-presets/schema
                                                   │
                                                   ▼
-                            racelink.static.racelink.js :: ensureRlPresetUiSchema()
+                            frontend/src/stores/rl_presets.ts :: loadSchema()
                                                   │
                                                   ▼
-                            buildRlPresetForm() consumes options[].slots and
+                            useRlPresetVisibility() reads options[].slots and
                             schema.paletteColorRules to drive the editor
 ```
 
@@ -819,10 +840,8 @@ pixel output depends only on synced inputs (`strip.now` + segment
 params), so two nodes with synchronised `strip.timebase` render
 identically. The audited set is in
 [`racelink/domain/wled_deterministic.py`](../racelink/domain/wled_deterministic.py)
-(currently 19 effects); the source-of-truth catalogue lives in the WLED
-fork at `usermods/racelink_wled/docs/effects-deterministic.md`
-(the same content is also available in this consolidation at
-`reference/deterministic-effects.md`).
+(currently 19 effects); the catalogue with the reasons is
+[`../reference/deterministic-effects.md`](../reference/deterministic-effects.md).
 
 **When to update**: a WLED release adds/changes an effect, or the
 catalogue doc grows a new "✓" entry.
@@ -860,8 +879,8 @@ sees it immediately.
 Before opening a PR:
 
 1. `py -m pytest -q` — full suite must pass.
-2. `node --check racelink/static/racelink.js` and
-   `node --check racelink/static/scenes.js` if you touched JS.
+2. `npm test` and `npm run build` in `frontend/` if you touched the page.
+   Commit the result in `racelink/static/dist/` with it.
 3. `py -m pytest tests/test_no_german_in_ui.py` — confirms no
    accidental German strings in operator-facing UI.
 4. `py -m pytest tests/test_proto_header_drift.py` — if you

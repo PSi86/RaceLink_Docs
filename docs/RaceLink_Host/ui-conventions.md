@@ -1,9 +1,8 @@
 # RaceLink UI Conventions
 
 One-page contributor reference for the conventions used across the
-RaceLink WebUI ([racelink.html](../racelink/pages/racelink.html), the
-scene editor at [scenes.html](../racelink/pages/scenes.html), and any
-future pages). Pinning these here so a contributor adding a button
+RaceLink WebUI, the Vue app in
+[`frontend/`](https://github.com/PSi86/RaceLink_Host/blob/main/frontend) with its pages *Devices* and *Scenes*. Pinning these here so a contributor adding a button
 doesn't have to reverse-engineer the existing pages to stay
 consistent.
 
@@ -28,7 +27,7 @@ adding them here.
 | **Apply**    | Settle a configuration change without persistence semantics.         | Apply WLED preset (scene action) |
 | **Upload**   | File from the operator's machine to the host.                        | Upload (firmware, presets, cfg)  |
 | **Download** | File from a connected device to the host.                            | Download from device             |
-| **Delete**   | Destructive remove of a record. Always pair with `confirmDestructive`. | Delete preset, Delete scene    |
+| **Delete**   | Destructive remove of a record. Always ask first, see [Confirmation dialogs](#confirmation-dialogs). | Delete preset, Delete scene    |
 | **Remove**   | Take an item out of an *in-memory* list (no persistence yet).        | Remove action from scene draft   |
 | **Close**    | Dismiss a modal that has saved or applied; no data loss.             | Close (FW dialog after Done)     |
 | **Cancel**   | Abandon a modal in progress; data not yet committed.                 | Cancel (Discover dialog)         |
@@ -39,8 +38,8 @@ adding them here.
 If the same form can do both — like the scene editor — toggle the
 button label based on whether the draft has a key:
 
-```js
-saveBtn.textContent = draft.key ? "Save" : "Create";
+```vue
+{{ draft.key ? 'Save' : 'Create' }}
 ```
 
 ### Send vs Run vs Start
@@ -190,15 +189,20 @@ second click while the first is on its way. Rules behind it:
 If a future click site wants a *different* indicator (e.g. a long
 "pair confirm" strobe), pass `indicator_type` + `duration_sec` to the
 same endpoint — they default to `IDENTIFY` (4) and 5 s respectively.
-The indicator catalog lives in `racelink_indicators.h` (synced across
-all four repos) with a hand-authored Python mirror in
-`racelink/domain/indicators.py`.
+The indicator catalog lives in `racelink_indicators.h`
+([owned by RaceLink_WLED](developer-guide.md#shared-headers)) with a
+hand-authored Python mirror in `racelink/domain/indicators.py`.
 
 ## Confirmation dialogs
 
-Destructive actions confirm via the shared `confirmDestructive(message)`
-helper (defined in [racelink.js](../racelink/static/racelink.js),
-re-exported on `window.RL`). Wording template:
+Destructive actions ask first, through `useConfirm()` in
+[`useConfirm.ts`](https://github.com/PSi86/RaceLink_Host/blob/main/frontend/src/composables/useConfirm.ts):
+
+```ts
+if (!(await confirm('Delete scene ...?', { okLabel: 'Delete', variant: 'destructive' }))) return
+```
+
+Wording template:
 
 > "{Verb} {subject}? {Consequence sentence.}"
 
@@ -208,17 +212,18 @@ Examples shipped:
 * "Re-broadcast every device's group assignment to the network now? This sends RF traffic for every known node."
 * "Move 5 devices to 'Pit Wall'? This sends a SET_GROUP packet to each one."
 
-The wrapper currently routes to native `confirm()` — accessible,
-keyboard-friendly, and zero-dependency. A future swap to a custom
-modal is one-line.
+`ConfirmHost.vue` shows the dialog. Only one question can be open at a
+time; a second call answers "no" at once. The browser's own `confirm()` is
+not used, with one exception: leaving the page while a task runs or a draft
+is unsaved, because browsers allow nothing else there.
 
 ## Toast feedback
 
-Two flavours, defined in [racelink.js](../racelink/static/racelink.js)
-and exposed on `window.RL`:
+Two flavours, from `useToast()` in
+[`useToast.ts`](https://github.com/PSi86/RaceLink_Host/blob/main/frontend/src/composables/useToast.ts):
 
-* `showToast(msg)` — green, 3 s default. Success / busy info.
-* `showToastError(msg)` — red, 5 s default. Validation errors,
+* `toast.show(msg)` — 3 s default. Success / busy info.
+* `toast.error(msg)` — 5 s default. Validation errors,
   server errors, "select exactly one device" hints.
 
 Native `alert()` is **not** used in the operator-facing UI. If you
@@ -226,22 +231,18 @@ catch yourself reaching for it, route through a toast instead.
 
 ## Pending state
 
-Long-running ops (anything that hits the gateway or the network)
-disable their initiator button and show progress via:
-
-* `setBusy(true/false)` in racelink.js (top-level pages — disables
-  the discover/status/save/reload bar wholesale).
-* Per-page busy helpers for editors that have their own toolbars
-  (e.g. the scene editor's run button).
-
-When a long op completes, fade a `showToast` summary in. When it
-fails, fade a `showToastError`.
+While a task runs (anything that asks many devices or takes a while), the
+buttons that would start another one are disabled, and the header shows
+what runs, how far it is and how long it can still take. Both come from the
+[task snapshot](../reference/web-api.md#task-snapshot), never from a guess
+of the page. When the task has ended, say what it achieved in a toast or in
+the dialog.
 
 ## Page-level navigation
 
-Header bars use plain `<a class="rl-nav-link">` for navigation
-between top-level pages (e.g. Devices ↔ Scenes). The scene editor
-warns about unsaved drafts via a `beforeunload` listener.
+The header links *Devices* and *Scenes* with `<router-link>`, so changing
+the page does not reload the app. The scene editor asks before an unsaved
+draft is lost, also when the browser tab is closed.
 
 ## Inline hints
 

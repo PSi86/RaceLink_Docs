@@ -85,17 +85,9 @@ This keeps plugin repositories from reaching deeply into host internals.
 - `racelink/tools/`
   Setup utilities shipped with the package (e.g.
   `setup_nmcli_polkit.py` for Linux WiFi/OTA permissions).
-- `racelink/pages/` and `racelink/static/`
-  WebUI hosting surface. With the Vue migration:
-  - `racelink/pages/` is empty — the legacy Jinja templates were
-    retired when the SPA shell took over.
-  - `racelink/static/dist/` ships the Vite-built SPA bundle
-    (`index.html` + `assets/`); the bundle is committed so a
-    plugin install does not require a Node toolchain.
-  - `racelink/static/` may otherwise contain non-SPA static
-    files (e.g. favicons); the legacy `racelink.css`,
-    `racelink.js`, `scenes.js`, and `vendor/Sortable.min.js`
-    were retired together with the templates.
+- `racelink/static/dist/`
+  The built WebUI (`index.html` + `assets/`). It is committed, so a
+  plugin install does not require a Node toolchain.
 - `frontend/`
   Vue 3 + Vite + Pinia SPA source — see "Frontend (Vue SPA)"
   below. Built artefacts land in `racelink/static/dist/`.
@@ -351,7 +343,6 @@ Other user-facing and contributor-facing docs in this repo:
 
 - `controller.py` remains a compatibility-oriented host controller, but it now only coordinates host runtime behavior.
 - Standalone support continues to use the shared WebUI and host services.
-- `pages/` and `static/` are intentionally retained here and are not plugin leftovers.
 
 ## Gateway Ownership
 
@@ -966,9 +957,7 @@ State mutations travel to the UI layer via two paths: the in-process RotorHazard
 
 The operator-facing WebUI is a Vue 3 + Vite + Pinia single-page app.
 Source lives in `frontend/`; the Vite build emits to
-`racelink/static/dist/` (committed). The legacy
-`racelink/static/racelink.js` + `scenes.js` (~5 500 LOC of vanilla
-JS) was retired at PoC merge on 2026-04-29. `frontend/README.md`
+`racelink/static/dist/` (committed). `frontend/README.md`
 is the developer-facing entry point;
 `frontend/POST_MIGRATION_CLEANUP.md` is the open-tech-debt tracker.
 
@@ -1103,7 +1092,7 @@ the separate `RaceLink_RH-plugin` repository:
 | `racelink/app.py` | Owns the host runtime factory and service wiring |
 | `racelink/web/**` | Owns the shared RaceLink WebUI registration, API, SSE, task state |
 | `racelink/integrations/standalone/**` | Hosts the standalone Flask mode |
-| `racelink/pages/**` (now empty) and `racelink/static/**` | Shared WebUI assets — `racelink/static/dist/` carries the committed Vite build of the Vue SPA |
+| `racelink/static/**` | Shared WebUI assets — `racelink/static/dist/` carries the committed Vite build of the Vue SPA |
 | `frontend/**` | Vue 3 + Vite source for the SPA (built into `racelink/static/dist/`) |
 | `controller.py` | Host controller and runtime coordinator |
 

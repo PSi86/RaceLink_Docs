@@ -6,12 +6,14 @@ docs (see the *See also* links at the end).
 
 ## Repositories and where to push code
 
-| Component | Repository | Open PRs against |
-|---|---|---|
-| Host runtime, WebUI, services | `RaceLink_Host` | the appropriate feature branch (most work today lives on `wled-advanced-control`) |
-| Gateway firmware | `RaceLink_Gateway` | `continous-rx-mode` |
-| WLED usermod + build profiles | `RaceLink_WLED` | `auto-identify` |
-| RotorHazard adapter | `RaceLink_RH-plugin` | `adapt-host-changes` |
+| Component | Repository |
+|---|---|
+| Host runtime, WebUI, services | `RaceLink_Host` |
+| Gateway firmware | `RaceLink_Gateway` |
+| WLED usermod + build profiles | `RaceLink_WLED` |
+| RotorHazard adapter | `RaceLink_RH-plugin` |
+
+Open pull requests against `main`.
 
 If a change touches the wire format, it touches all three of host,
 gateway and WLED — see [`RaceLink_Host/developer-guide.md`](RaceLink_Host/developer-guide.md)
@@ -25,12 +27,12 @@ py -m pytest -q                                           # full suite
 py -m pytest tests/test_no_german_in_ui.py                # no DE strings in operator UI
 py -m pytest tests/test_exception_hygiene.py              # every `except Exception` is logged or annotated
 
-# Touched racelink_proto.h?
-py -m pytest tests/test_proto_header_drift.py             # three-way header parity
+# Touched a header that several repositories share?
+py -m pytest tests/test_proto_header_drift.py             # same content everywhere
 
-# Touched JS?
-node --check racelink/static/racelink.js
-node --check racelink/static/scenes.js
+# Touched the page? In frontend/:
+npm test
+npm run build                                             # commit racelink/static/dist/ with it
 ```
 
 For features the test suite cannot fully cover (frontend behaviour,
@@ -141,8 +143,9 @@ A wire-format change is a *coordinated* PR across host + gateway +
 WLED. Sequence:
 
 1. Open a host PR with the new `racelink_proto.h` (and the matching
-   transport / service additions).
-2. Open the matching gateway PR using the same byte-identical
+   transport / service additions). The host repository
+   [owns this header](RaceLink_Host/developer-guide.md#shared-headers).
+2. Open the matching gateway PR with a copy of the same
    `racelink_proto.h`.
 3. Open the matching WLED PR ditto.
 4. Land them in the same release window. The proto-drift test will

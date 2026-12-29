@@ -12,11 +12,9 @@ This repository now contains the host-side core runtime, the shared RaceLink Web
 
 - RaceLink core runtime and services
 - Gateway communication and protocol handling
-- Shared RaceLink WebUI assets in `racelink/pages/` and `racelink/static/`
+- The shared RaceLink WebUI: source in `frontend/`, built page in `racelink/static/dist/`
 - Shared web registration in `racelink/web/`
 - Standalone Flask hosting in `racelink/integrations/standalone/`
-
-`racelink/pages/` and `racelink/static/` remain RaceLink-owned UI assets in the host repository. They are not plugin-only files.
 
 ## Hosting modes
 
@@ -119,7 +117,7 @@ The wheel is the preferred runtime artifact. The sdist is published for source d
 - `racelink.app.create_runtime(...)` to construct the host runtime
 - `racelink.web.register_racelink_web(...)` to mount the shared RaceLink WebUI
 
-The plugin should not depend on repo-relative paths, copied `pages/` or `static/` folders, or imports from a local `RaceLink_Host` checkout.
+The plugin should not depend on repo-relative paths, copied `static/` folders, or imports from a local `RaceLink_Host` checkout.
 
 ### Offline bundle guidance
 

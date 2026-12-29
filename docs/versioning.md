@@ -20,7 +20,7 @@ The wire format carries a separate, **wire-only** version pair in
 
 ```c
 PROTO_VER_MAJOR = 2
-PROTO_VER_MINOR = 1
+PROTO_VER_MINOR = 2
 ```
 
 Bump rules:
@@ -30,10 +30,12 @@ Bump rules:
 * **Bump `MAJOR`** for breaking changes: a struct reshape, an opcode
   reused with new semantics, etc.
 
-`tests/test_proto_header_drift.py` in the host repository verifies
-that the three byte-identical copies of `racelink_proto.h` (Host,
-Gateway, WLED) agree. An intentional protocol change still requires
-a coordinated commit across all three repositories.
+`racelink_proto.h` belongs to `RaceLink_Host`. `RaceLink_Gateway` and
+`RaceLink_WLED` carry a copy with the same content. A protocol change
+starts in the host repository and is committed in all three. The other
+shared headers belong to `RaceLink_WLED`, see
+[Shared headers](RaceLink_Host/developer-guide.md#shared-headers) for the
+list and the test that compares them.
 
 ## Cross-component compatibility
 
@@ -58,8 +60,11 @@ A practical rule of thumb:
   `racelink_host-<version>-py3-none-any.whl`,
   `racelink-host-<version>.tar.gz`,
   `racelink-host-<version>-sha256.txt`.
-* **Gateway firmware.** Built locally with PlatformIO; release flow
-  is currently undocumented in the source.
+* **Gateway firmware.** `.github/workflows/release.yml` in
+  `RaceLink_Gateway`. Runs the tests, builds the firmware for both
+  supported boards and publishes it as a GitHub release; the version comes
+  from `version.json`. To build it yourself see
+  [`RaceLink_Gateway/README.md`](RaceLink_Gateway/README.md).
 * **WLED firmware.** `.github/workflows/release.yml` in
   `RaceLink_WLED`. Builds on the WLED release named in
   `wled_source.json` unless a `wled_ref` override is supplied, with the

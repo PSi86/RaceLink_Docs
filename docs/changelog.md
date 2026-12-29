@@ -1774,8 +1774,8 @@ The wire-protocol version pair lives in `racelink_proto.h`:
 
 ```c
 #define PROTO_VER_MAJOR 2
-#define PROTO_VER_MINOR 1
+#define PROTO_VER_MINOR 2
 ```
 
-A drift in any of the three byte-identical copies fails
-`tests/test_proto_header_drift.py`.
+A copy that differs from the host repository fails
+`tests/test_proto_header_drift.py` there.
