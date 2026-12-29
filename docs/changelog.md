@@ -46,7 +46,8 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 - **More effects in the effect list.** Morse Code, Xmas Twinkle, Analog Clock 2D
   and the palette Fireworks came with WLED 16.1.0. 29 others have been in the
   firmware for long but were missing in the list, for example Theater Rainbow,
-  Chase 2, Running Dual, Fairy and Rolling Balls.
+  Chase 2, Running Dual, Fairy and Rolling Balls. Devices with older firmware
+  show Solid for the first three.
 - **RotorHazard shows when an event action has failed,** with the reason. See
   [When an action fails](RaceLink_RH_Plugin/operator-setup.md#when-an-action-fails).
 - **The device table shows "dimmed?"** while the host does not know whether a
