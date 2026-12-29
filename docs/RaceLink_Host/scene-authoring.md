@@ -306,9 +306,9 @@ default checked:
   says how many actions failed. An action also fails (`send_failed`) if
   the gateway did not send its message, for example because it refused
   it; the reason is in the host's log. If the action goes to several
-  networks, one gateway is enough. A half-failed sequence usually leaves the network in a
-  state that doesn't match operator intent, so further sends waste
-  air-time.
+  networks, every gateway has to send it. A half-failed sequence usually
+  leaves the network in a state that doesn't match operator intent, so
+  further sends waste air-time.
 * **Unchecked**: every action runs regardless of earlier failures.
   Useful when each action is independent (e.g. a snapshot dump).
 
