@@ -482,7 +482,8 @@ voltage-multiplier settings (see [`README.md`](README.md)
 WLED's own **Info** page shows *invalid* for the battery when the voltage is
 more than 10 % above *max-voltage* in **Config → Usermods → Battery**. The
 default of 4.2 V fits a single cell. For a pack of several cells enter the
-limits of the whole pack, for 2S LiPo for example 6.4 V and 8.4 V. RaceLink does not
+limits of the whole pack, for 2S LiPo for example 6.4 V and 8.4 V, for
+2S Li-Ion 5.2 V and 8.4 V, together with the matching *type*. RaceLink does not
 need this: the host gets the voltage as measured.
 
 ## Cyclic-effect phase-lock note

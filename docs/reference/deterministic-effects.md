@@ -154,7 +154,7 @@ These are dismissed wholesale; they cannot be made deterministic by any SEGMENT-
 - **All particle physics effects** (every `mode_particle*`): random initial positions/velocities, RNG-driven physics. ~40+ effects.
 - **All audio-reactive effects**: see "Audio is never deterministic" above. Examples: every `mode_freq*`, `mode_2DGEQ`, `mode_pixelwave`, `mode_plasmoid`, `mode_DJLight`, `mode_gravcenter*`, `mode_puddles`, `mode_pixels`, `mode_blurz`, `mode_ripplepeak`, `mode_2DAkemi`, `mode_2DFunkyPlank`, `mode_2DSwirl`, `mode_2DWaverly`.
 - **All fire/flicker effects** (`mode_fire_2012`, `mode_fire_flicker`, `mode_candle*`, `mode_lightning`).
-- **Most 2D effects** — even those without RNG typically use `beatsin*` without timebase or accumulate `SEGENV.step` per frame. A potentially-deterministic 2D subset (Lissajous, Julia, Sindots, Wavingcell, Tartan, Metaballs, Squaredswirl) was checked — all use `beatsin*` or `perlin8` against `strip.now` *plus* `SEGENV.step`-style accumulation, so none qualify out of the box.
+- **Most 2D effects** — even those without RNG typically use `beatsin*` without timebase or accumulate `SEGENV.step` per frame. A potentially-deterministic 2D subset (Lissajous, Julia, Sindots, Wavingcell, Tartan, Metaballs, Squaredswirl) was checked — all use `beatsin*` or `perlin8` against `strip.now` *plus* `SEGENV.step`-style accumulation, so none qualify out of the box. In WLED 16.1.0 Waving Cell has neither, see [the list below](#effects-added-to-the-list-with-wled-1610).
 
 ---
 
