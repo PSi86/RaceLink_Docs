@@ -146,11 +146,27 @@ Repeating both in thirty filenames is what made them unreadable.
     Match the hardware to the region before you flash.
 
 !!! tip "Nodes are the reason to set the frequency while flashing"
-    A gateway can always be corrected over USB. A node cannot: it has no
-    serial command interface, so its frequency arrives over LoRa — from a
-    gateway that has to be on the node's current frequency to talk to it
-    at all. Flash a node on the EU default for a US setup and you have a
-    device nothing can reach until it is re-flashed.
+    A gateway can always be corrected over USB. A node has no serial
+    command interface: its frequency arrives over LoRa, from a gateway
+    that has to be on the node's current frequency to talk to it at all.
+    Flash a node on the EU default for a US setup and your gateway does
+    not hear it on the channel of your network.
+
+    You can put such a node back without flashing it again. Over the
+    air, the gateway goes to the node's channel for a moment: a
+    [Channel Scan](RaceLink_Host/multi-network.md#channel-scan-stranded-device-recovery)
+    finds the node, and the
+    [Pair Assistant](RaceLink_Host/multi-network.md#setup-change-assistant),
+    case **B**, moves it to your channel. The gateway transmits on the
+    node's channel to do so, which has to be permitted where you are. In
+    the example above that channel is outside the US band.
+
+    The other way is at the node itself. Open its Wi-Fi access point with
+    [three short presses](RaceLink_WLED/operator-setup.md#physical-button-bootuser-button),
+    go to WLED's usermod settings and choose *region* and *channel* under
+    **RL_RF**. The node restarts on the new channel. This needs
+    RaceLink_WLED v0.1.11 or newer; a node with older firmware has to be
+    flashed again.
 
 ### Which route do I need?
 

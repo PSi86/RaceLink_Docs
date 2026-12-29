@@ -264,18 +264,18 @@ These are enforced across every page:
 Scene actions carry a cost badge, e.g.:
 
 ```
-≈ 3 pkts · 84 B · 12 ms · actual: 47 ms
+3p · 84B · 185ms · actual: 223ms
 ```
 
 | Token | Meaning |
 |---|---|
-| `≈ 3 pkts` | Estimated packet count |
-| `84 B` | Estimated total body bytes |
-| `12 ms` | Estimated LoRa airtime (Semtech AN1200.13) |
-| `actual: 47 ms` | Wall-clock duration of the most recent run |
+| `3p` | Estimated packet count |
+| `84B` | Estimated total bytes, including the packet header and the USB framing |
+| `185ms` | Estimated LoRa airtime (Semtech AN1200.13) |
+| `actual: 223ms` | Wall-clock duration of the most recent run |
 
 The estimate is *radio time*; the actual is *wall clock* (includes USB
-latency, gateway LBT backoff, host runner overhead). See [Scene
+latency, gateway and host runner overhead). See [Scene
 authoring §Measured run-time](scene-authoring.md#measured-run-time-alongside-estimates).
 
 ---

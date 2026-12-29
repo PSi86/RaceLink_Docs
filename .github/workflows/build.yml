@@ -194,12 +194,19 @@ jobs:
 
       # Also kept as an artifact, so a deploy can be inspected or repeated by
       # hand even when the mirror below is skipped or broken.
+      #
+      # The copy is a convenience, so it must not stop the deploy: with the
+      # account's artifact storage full, this step fails, and the mirror below
+      # would be skipped. A missing build is caught by the verification above.
+      # Short retention keeps the storage from filling up.
       - name: Upload deployable site
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: racelink-docs-site
           if-no-files-found: error
           path: site/
+          retention-days: 3
 
       - name: Install lftp
         if: env.FTP_HOST != '' && env.FTP_USER != '' && env.FTP_PASSWORD != '' && github.event_name != 'pull_request' && inputs.mirror != 'skip'
@@ -268,6 +275,7 @@ jobs:
       # deletes it. Run once with mirror set to `dry-run` after any change to
       # the account before trusting it.
       - name: Mirror to the web host
+        id: mirror
         if: env.FTP_HOST != '' && env.FTP_USER != '' && env.FTP_PASSWORD != '' && github.event_name != 'pull_request' && inputs.mirror != 'skip'
         env:
           LFTP_PASSWORD: ${{ secrets.WEBHOST_FTP_PASSWORD }}
@@ -288,8 +296,12 @@ jobs:
             bye
           "
 
+      # MIRROR_OUTCOME is what the upload step really did. Without it, a run
+      # that stopped before the upload would still report "Mirrored to ...".
       - name: Note the deployment
         if: always() && github.event_name != 'pull_request'
+        env:
+          MIRROR_OUTCOME: ${{ steps.mirror.outcome }}
         run: |
           if [ -z "${FTP_HOST}" ] || [ -z "${FTP_USER}" ] || [ -z "${FTP_PASSWORD}" ]; then
             {
@@ -303,9 +315,15 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           elif [ "${{ inputs.mirror }}" = "skip" ]; then
             echo "Mirroring was skipped for this run." >> "$GITHUB_STEP_SUMMARY"
+          elif [ -z "${MIRROR_OUTCOME}" ] || [ "${MIRROR_OUTCOME}" = "skipped" ]; then
+            echo "**Not uploaded** — the run stopped before the upload. The web host is unchanged." \
+              >> "$GITHUB_STEP_SUMMARY"
           elif [ "${{ inputs.mirror }}" = "dry-run" ]; then
             echo "Dry run against \`${FTP_HOST}:${REMOTE_DIR}\` — nothing was uploaded." \
               >> "$GITHUB_STEP_SUMMARY"
-          else
+          elif [ "${MIRROR_OUTCOME}" = "success" ]; then
             echo "Mirrored to \`${FTP_HOST}:${REMOTE_DIR}\`." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "**The upload to \`${FTP_HOST}:${REMOTE_DIR}\` did not finish.** The web host may hold a mix of old and new files." \
+              >> "$GITHUB_STEP_SUMMARY"
           fi

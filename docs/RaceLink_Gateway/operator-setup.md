@@ -70,13 +70,13 @@ These values must match the WLED nodes' build profile; see
 [`../RaceLink_WLED/README.md`](../RaceLink_WLED/README.md) §"Build profile notes".
 
 > **Regional note.** The default frequency is in the EU 868 MHz
-> ISM band. Operators outside the EU must adjust the frequency in
-> the gateway's `platformio.ini` and re-flash; the WLED nodes
-> need a matching change in their build profile. There is no
-> runtime way to change the radio band — and the pre-built release
-> binaries are EU-868 builds, so a non-EU deployment has to build
-> from source (see
-> [Flashing firmware from a release](../flashing.md)).
+> ISM band, and the pre-built release binaries start on it. It is
+> only a default: the firmware accepts 863–928 MHz at runtime, so
+> operators outside the EU do not have to build from source. Set the
+> channel while flashing, or later from the host; the nodes need the
+> same one. See [Region & Channels](../reference/channels.md) and
+> [Flashing firmware from a release](../flashing.md). What software
+> cannot change is the band the board's radio hardware is made for.
 
 ## Pairing nodes to a gateway
 
