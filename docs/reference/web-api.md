@@ -258,7 +258,22 @@ or error).
 
 **Response 200**: `{ "ok": true, "task": <task snapshot> | null }`
 
+### `POST /api/task/cancel`
+
+Ask the running task to stop. Only two tasks can: a firmware update finishes
+the device it is at and leaves out the rest, a preset download stops before it
+fetches the file. All others go on to their end. The result has
+`"cancelled": true` if the task has stopped early.
+
+**Request body**: ignored.
+
+**Response 200**: `{ "ok": true, "task": <task snapshot> }`. If no task is
+running: `{ "ok": false, "error": "no task running" }`, also with 200.
+
 ### `GET /api/gateway`
+
+The state of the connection as a whole. For single gateways see
+[`GET /api/gateways`](#get-apigateways).
 
 **Response 200**: `{ "ok": true, "gateway": <gateway snapshot> }`
 
@@ -276,7 +291,8 @@ Retry the gateway connection (port reopen + state reset).
 Send `GW_CMD_STATE_REQUEST`; await the matching `EV_STATE_REPORT`;
 return the resolved state. Used by the master-pill ↻ refresh button.
 Bounded by a ~500 ms timeout so a stalled gateway doesn't block the
-WebUI thread.
+WebUI thread. It asks one gateway; for all of them see
+[`POST /api/gateways/query-state`](#post-apigatewaysquery-state).
 
 **Request body**: ignored.
 
@@ -513,6 +529,31 @@ label is "Locate".
 `indicator_type` / `duration_sec` not coercible to int); 503
 (`control_service` unavailable, e.g. plugin not yet bound).
 
+### `GET /api/devices/<mac>/rf_config`
+
+Ask a device for the radio settings it runs on. `<mac>` is the full address,
+12 hex digits.
+
+**Response 200**: `{ "ok": true, "rf_config": { ... } }`, the fields as for
+[a gateway](#get-apigatewaysident_macrf_config).
+
+**Errors**: 400 (address), 404 (unknown device), 504 (no answer).
+
+### `POST /api/devices/<mac>/rf_config`
+
+Give one device other radio settings. It confirms, stores them and restarts.
+Its network does not change, so the host does not reach it afterwards unless
+the gateway changes, too. To move a network or a group use
+[`migrate`](#post-apinetworksidmigrate) or
+[`migrate-network`](#post-apigroupsmigrate-network).
+
+**Request body**: `{ "rf_config": { ... } }`, all seven fields.
+
+**Response 200**: `{ "ok": true, "ack_status": 0 }`
+
+**Errors**: 400 (fields missing, or `ack_status` with the reason why the device
+refuses the values), 404 (unknown device), 504 (no answer).
+
 ### `GET /api/specials`
 
 **Response 200**: `{ "ok": true, "specials": <SpecialsService config> }` —
@@ -649,6 +690,26 @@ push the host-side value to the device.
 
 **Errors**: 400 (missing fields, option not supported, value
 validation failed); 404 (device not found).
+
+### `GET /api/node-config/schema`
+
+The settings [`POST /api/config`](#post-apiconfig) can send, with the texts of
+the WebUI.
+
+**Response 200**:
+```jsonc
+{
+  "ok": true,
+  "schema": {
+    "bits": [ { "bit": 0, "label": "MAC filter" }, ... ],   // of configByte
+    "commands": [
+      { "value": "0x01:1", "option": 1, "data0": 1, "label": "MAC filter enabled" },
+      { "value": "0x81:1", "option": 129, "data0": 1, "label": "Reboot node",
+        "destructive": { "message": "..." } }               // ask first
+    ]
+  }
+}
+```
 
 ### `POST /api/config`
 
@@ -856,9 +917,7 @@ position out of range). Nothing is changed then.
 
 For what the operator sees, see the
 [Multi-Network operator guide](../RaceLink_Host/multi-network.md). This
-section covers the routes that deal with channels. The routes to create,
-delete and migrate a network and to resolve a gateway conflict are only
-documented in the source.
+section covers the networks, the radio channels and the gateways.
 
 ### `GET /api/networks`
 
@@ -890,6 +949,28 @@ documented in the source.
 label for it: the host corrects it, or sets it to `null`, whenever it does
 not match the settings.
 
+### `POST /api/networks`
+
+Create an [Ethernet network](../RaceLink_Host/ethernet-networks.md). The host
+can reach its nodes right away. A radio network belongs to a gateway and is
+created with [`resolve`](#post-apigatewaysident_macresolve).
+
+**Request body**:
+```jsonc
+{
+  "name": "Pit Lane",
+  "kind": "ethernet",                      // the only one possible here
+  "node_port": 5078,                       // optional, these are the defaults
+  "host_port": 5079,
+  "bind_host": "0.0.0.0",
+  "broadcast_host": "255.255.255.255"
+}
+```
+
+**Response 200**: `{ "ok": true, "network": <network row without live and device_impact> }`
+
+**Errors**: 400 (`name` missing, other `kind`).
+
 ### `PUT /api/networks/<id>`
 
 Change the stored network. This sends nothing to devices. While its gateway is
@@ -909,8 +990,24 @@ attached, move a network with
 Send only the fields that should change. To rename a network, send `name`
 alone: a `channel_id` always sets the frequency that the number has now.
 
-**Errors**: 400 (empty name, unknown region or channel, too close to
-another network), 404 (unknown network).
+**Errors**: 400 (empty name, unknown region or channel), 404 (unknown
+network). Too close to another network is 400 with `detail.code`
+`rf_separation`.
+
+### `DELETE /api/networks/<id>`
+
+Delete a network that is not used any more. Its gateway is not changed; it
+then belongs to no network.
+
+**Response 200**: `{ "ok": true, "deleted_id": "..." }`
+
+**Errors**: 404 (unknown network) and 400:
+
+* It is the last network.
+* `detail.code` `devices_attached`: devices still belong to it. `error` says
+  how many, `detail.device_macs` names up to eight.
+* `detail.code` `groups_attached`: groups still belong to it, up to eight
+  names in `detail.group_names`.
 
 ### `POST /api/networks/<id>/migrate`
 
@@ -937,6 +1034,60 @@ stored network changes when the gateway has taken the new settings.
 
 **Errors**: 400 (unknown channel, or too close to another network), 404
 (unknown network).
+
+### `POST /api/networks/<id>/clear-master-persist`
+
+Release the devices of a network from the gateway they have stored
+(*MAC filter persist*), before the network gets another gateway. This needs
+the present gateway: a device that does not answer keeps its gateway. See
+[WLED master pairing](../RaceLink_WLED/master-pairing.md).
+
+**Request body**: `{ "forget_master": false }` (optional). A released device
+still listens only to its gateway until it restarts. With `true` it forgets
+the gateway at once and waits for a new one to find it.
+
+Task-manager job `clear_master_persist`. Its result:
+```jsonc
+{
+  "cleared": ["AABBCCDDEEFF"],
+  "skipped": [{ "mac": "...", "reason": "..." }],   // did not answer
+  "failed":  [{ "mac": "...", "error": "..." }],
+  "forget_master": false
+}
+```
+
+A network without devices is answered at once, with empty lists, `message` and
+no `task`.
+
+**Errors**: 404 (unknown network).
+
+### `POST /api/groups/migrate-network`
+
+Move groups with all their devices to another network.
+
+**Request body**:
+```jsonc
+{
+  "group_ids": [3, 4],
+  "target_network_id": "...",
+  "offline_mode": "block"     // optional: block (default) | skip | force
+}
+```
+
+| `offline_mode` | Devices that are offline |
+|---|---|
+| `block` | Nothing starts. 400 with `detail.code` `offline_block` and all of them in `detail.offline_macs` |
+| `skip` | belong to the new network in the host, but are not told |
+| `force` | are told like all others |
+
+The groups and their devices belong to the new network afterwards, also those
+that could not be told. These still are on the old channel. The task
+`migrate_groups_to_network` lists them in `stranded` of its result; its
+`per_device` has one row for each device and `groups_flipped` the groups. How
+to get them back: [Channel Scan](../RaceLink_Host/multi-network.md#channel-scan-stranded-device-recovery).
+
+**Errors**: 400 (no groups, no target, offline devices, or one of the networks
+is an Ethernet network and the other is not), 404 (unknown group).
 
 ### `POST /api/onboarding/repair`
 
@@ -992,6 +1143,158 @@ The [channel table](channels.md).
 
 `retired` entries have no `id`. They serve to find and move devices that
 still use one, and are not a choice for a network.
+
+### `GET /api/gateways`
+
+The attached gateways and whether they fit their network.
+
+**Response 200**:
+```jsonc
+{
+  "ok": true,
+  "gateways": [
+    {
+      "ident_mac": "AA:BB:CC:DD:EE:FF",
+      "state": "conflict",            // pending | bound | conflict | unbound
+      "network_id": "...",            // null: belongs to no network
+      "network_name": "Track",
+      "rf_config_actual":   { ... },  // what the gateway runs on
+      "rf_config_expected": { ... },  // what is stored for the network
+      "conflict_fields": ["freq_hz"], // where the two differ
+      "migration_pending": false,
+      "last_evaluated_ts": 1754000000.0,
+      "token": "..."                  // for resolve
+    }
+  ]
+}
+```
+
+| `state` | Meaning |
+|---|---|
+| `pending` | not compared yet |
+| `bound` | runs on the settings of its network |
+| `conflict` | belongs to a network, but runs on other settings |
+| `unbound` | belongs to no network |
+
+An Ethernet network has a row as well. Its `ident_mac` is `ETH:<network id>`,
+it has `"kind": "ethernet"` and is always `bound`.
+
+### `POST /api/gateways/<ident_mac>/resolve`
+
+Answer a `conflict` or give an `unbound` gateway a network. What the choices
+mean for the devices is explained in
+[Multi-Network](../RaceLink_Host/multi-network.md).
+
+**Request body**:
+```jsonc
+{
+  "action": "retune_gateway",
+  "params": { "token": "...", ... }
+}
+```
+
+`token` is that of the row or event the decision is based on. If the gateway
+has been compared again since, the request is refused. Without a `token` this
+is not checked.
+
+| `action` | Possible in | What happens |
+|---|---|---|
+| `retune_gateway` | conflict | The gateway gets the settings of the network and restarts. No message to devices |
+| `accept_gateway` | conflict | The network takes over the settings of the gateway. Devices on the old settings are not reached any more |
+| `accept_host` | conflict | The gateway and the devices of the network move to the settings of the network, as the task `rf_migration`. Optional: `stop_if_missing`, see [`migrate`](#post-apinetworksidmigrate) |
+| `create_network` | conflict, unbound | A new network for this gateway: `name`, `region` (default `EU868`), `channel_id`. Without `channel_id` it takes the settings the gateway has |
+| `rebind` | conflict, unbound | The gateway gets the existing network `network_id`. `on_mismatch` says what happens if the settings differ: `ask` (default, leads to a conflict), `retune_gateway` or `accept_gateway` |
+
+**Response 200**: `ok`, the new `state` and `token`. Depending on the action
+also `network_id`, `rf_config`, `rebooting` (the gateway restarts),
+`conflict_fields`, and for `accept_host` `migration_pending` and `task`.
+
+**Errors**: 400 with the reason in `error`, among them an unknown gateway, an
+old `token`, an action the state does not allow, an Ethernet network, and a
+channel that another network uses.
+
+### `GET /api/gateways/<ident_mac>/rf_config`
+
+Ask a gateway for the radio settings it runs on.
+
+**Response 200**:
+```jsonc
+{
+  "ok": true,
+  "reason": 0, "reason_name": "...",
+  "rf_config": {
+    "freq_hz": 867700000,
+    "bw_khz_x10": 1250,      // 125.0 kHz
+    "sf": 7,
+    "cr_den": 5,
+    "sync_word": 18,
+    "tx_power_dbm": 14,
+    "preamble": 8
+  }
+}
+```
+
+**Errors**: 404 (no such gateway), 504 (no answer).
+
+### `POST /api/gateways/<ident_mac>/rf_config`
+
+Give a gateway other radio settings. Its devices do not follow, and the
+network keeps its settings, so this usually leads to a `conflict`. To change
+the channel of a network use [`migrate`](#post-apinetworksidmigrate).
+
+**Request body**:
+```jsonc
+{
+  "rf_config": { ... },   // all seven fields
+  "persist": true         // optional; true: stored, the gateway restarts
+                          // false: until the next restart
+}
+```
+
+**Response 200**: as for `GET`. **Errors**: 400 (fields missing, or the
+gateway refuses the values: `reason` says why), 404, 504 (no answer).
+
+`GET` and `POST /api/gateway/rf_config` do the same for the first transport
+the host has. With several gateways or an Ethernet network that can be the
+wrong one, so use the address of the gateway.
+
+### `POST /api/gateways/query-state`
+
+Ask all gateways for their radio state, see
+[`POST /api/gateway/query-state`](#post-apigatewayquery-state) for the fields.
+Each row also has `ident_mac`. An Ethernet network is always `IDLE`.
+
+**Response 200**: `{ "ok": true, "gateways": [ ... ] }`
+
+### `POST /api/gateway/rediscover`
+
+Look for gateways now, also for those whose search was given up.
+
+**Request body**: ignored.
+
+**Response 200**:
+```jsonc
+{
+  "ok": true,
+  "attached": 1,              // newly found
+  "missing": [
+    {
+      "ident_mac": "AA:BB:CC:DD:EE:FF",
+      "network_id": "...", "network_name": "Track",
+      "next_retry_in_s": 4.2  // null: no further attempt is planned
+    }
+  ]
+}
+```
+
+### `POST /api/gateway/cancel-reconnect`
+
+Stop looking for a gateway that is missing.
+
+**Request body**: `{ "ident_mac": "AA:BB:CC:DD:EE:FF" }`; without it, all that
+are missing now.
+
+**Response 200**: `{ "ok": true, "cancelled": ["..."], "missing": [ ... ] }`
 
 ### `POST /api/gateways/<ident_mac>/channel-scan`
 
@@ -1507,6 +1810,28 @@ exists (`error: "scene_not_found"`). **Errors**: 400 (draft validation).
 
 ---
 
+## Host settings
+
+### `GET /api/host-settings`
+
+**Response 200**:
+```jsonc
+{ "ok": true, "battery": { "mV_2s": 6800, "mV_6s": 20400 } }
+```
+
+Below these voltages the host reports a low battery, for packs of two and of
+six cells.
+
+### `POST /api/host-settings`
+
+**Request body**: `{ "battery": { "mV_2s": 6900 } }`. A value that is left out
+stays as it is. Allowed are 4000 to 8400 for `mV_2s` and 12000 to 25200 for
+`mV_6s`.
+
+**Response 200**: as for `GET`. **Errors**: 400 (outside these limits).
+
+---
+
 ## WiFi (host)
 
 ### `GET /api/wifi/interfaces`
@@ -1533,6 +1858,21 @@ Shape per `HostWifiService.wifi_interfaces()`.
 | 500 | unhandled exception (incl. transport errors, persistence failures) — body carries `"<TypeName>: <message>"` |
 | 501 | reserved (`/api/specials/get`) |
 | 503 | service not wired up (`scenes`, `rl_presets`, `scene_runner`); gateway service unavailable |
+| 504 | a gateway or device did not answer (radio settings) |
 
 Error body shape is consistently
 `{"ok": false, "error": "<message>" /* + extras for some routes */}`.
+
+`detail.code` names an error for programs. The text in `error` can change, the
+code does not:
+
+| `detail.code` | Route | Meaning |
+|---|---|---|
+| `stale_revision` | deleting or renumbering groups | a group number stands for another group now |
+| `groups_changed` | saving or running a scene | a group the scene addresses is gone or has another name |
+| `scope_violation`, `unknown_network_id` | saving a scene | an action or its list of networks does not fit, see [Architecture](../RaceLink_Host/architecture.md) |
+| `devices_span_multiple_networks`, `group_network_mismatch` | putting devices into a group | devices and group are not in the same network |
+| `network_kind_mismatch` | moving groups to another network | one is an Ethernet network, the other is not |
+| `offline_block` | moving groups to another network | devices are offline |
+| `rf_separation` | updating or migrating a network | too close to the channel of another network |
+| `devices_attached`, `groups_attached` | deleting a network | something still belongs to it |

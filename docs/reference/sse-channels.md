@@ -14,19 +14,34 @@ state-scope token system that drives selective UI updates.
 A single SSE endpoint at:
 
 ```
-GET /racelink/sse
+GET /racelink/api/events
 Accept: text/event-stream
 ```
 
 The client subscribes once on page load. The host pushes events as
-they happen — there is no client-driven polling.
+they happen — there is no client-driven polling. A new client gets the
+current `master` and `task` right away. The other states come with their
+next change; fetch them once from the REST API.
 
 ## Event types
 
-```
-event: refresh
-data: {"what": ["devices", "groups"]}
+| Event | Sent when | Payload |
+|---|---|---|
+| `refresh` | something in the host's data has changed | `{"what": [...]}`, see [Refresh tokens](#refresh-tokens-refreshwhat-payload) |
+| `task` | a background task starts, gets on or ends | the [task snapshot](web-api.md#task-snapshot) |
+| `master` | a gateway changes its radio state | the state of every network, as [`GET /api/master`](web-api.md#get-apimaster) returns it |
+| `gateway` | the host finds, loses or gets back its gateway | `ready`, `last_error`, `failure_count`, `retry_attempt`, as [`GET /api/gateway`](web-api.md#get-apigateway) returns them |
+| `gateway_bound`, `gateway_conflict`, `gateway_unbound` | the host has compared a gateway with the networks | one row of [`GET /api/gateways`](web-api.md#get-apigateways); the event's name says the `state` |
+| `gateway_detached` | one of several gateways is gone | `{"ident_mac", "reason"}` |
+| `gateway_missing` | a gateway that belongs to a network cannot be found, or is back | `{"missing": [...]}`, the whole list each time; an empty one means that none is missing |
+| `scene_progress` | a scene runs, before and after each action | `{"scene_key", "index", "kind", "state"}`, after the action also `error` and `duration_ms` |
 
+The events are independent of each other: a task can send many `task`
+events without a single `refresh`.
+
+### `task`
+
+```
 event: task
 data: {
   "name": "fwupdate",
@@ -50,14 +65,23 @@ data: {
 }
 ```
 
-| Event | Payload | Purpose |
-|---|---|---|
-| `refresh` | `{"what": [...]}` — list of refresh tokens | Tell the JS to reload some part of its model from the REST API. |
-| `task` | `{"name", "state", "meta": {...}, "elapsed_s", ...}` | Long-running task progress (Discover, Status poll, OTA, presets download). The frontend's `updateTask` dispatches by `name`. **Top-level** `elapsed_s` is the server-computed wall-clock seconds since `started_ts` (recomputed in every snapshot — frontends use this as the authoritative timer base to avoid host-vs-browser clock skew). Tasks that wait for the radio fill **top-level** `waits`, one entry per gateway: what they wait for, how many devices have answered and how much time is left, see [Task snapshot](web-api.md#task-snapshot). The `fwupdate` task's `meta` additionally carries `macs[]` (planned targets, captured at Start), `deviceState` (per-device row state map: `queued`/`running`/`ok`/`error`/`reannounce_timeout`) and `deviceMessages` (per-device error string populated on the `error` transition, lets the live UI show the concrete failure without waiting for the final `result.errors[]` overlay) — see [`web-api.md` `POST /api/fw/start`](web-api.md#post-apifwstart) for the full shape and §9 in `frontend/POST_MIGRATION_CLEANUP.md` for the rationale. |
+* `elapsed_s` is computed by the host in every snapshot. Use it as the
+  base of a timer, not the clock of the browser.
+* `waits` has one entry for each gateway while a task waits for the radio:
+  what it waits for, how many devices have answered and how much time is
+  left, see [Task snapshot](web-api.md#task-snapshot).
+* `meta` depends on the task. A firmware update adds `macs` (the planned
+  devices), `deviceState` (`queued`, `running`, `ok`, `error`,
+  `reannounce_timeout` for each device) and `deviceMessages` (the error of a
+  device as soon as it fails), see
+  [`POST /api/fw/start`](web-api.md#post-apifwstart).
 
-The two event types are independent — a long-running task can
-update its `task` event many times without firing any `refresh`
-event, and vice versa.
+### `scene_progress`
+
+`state` is `started` before the action and its result afterwards: `ok`,
+`error`, `degraded` or `skipped`, see
+[`POST /api/scenes/<key>/run`](web-api.md#post-apisceneskeyrun). `index`
+counts the actions of the scene from 0.
 
 ## Refresh tokens (`refresh.what` payload)
 
@@ -65,13 +89,13 @@ The list inside `refresh.what` tells the frontend which API
 calls to re-issue. Tokens are derived from state-scope tokens via
 `racelink/domain/state_scope.sse_what_from_scopes`:
 
-| Refresh token | Triggered by state-scope token | JS handler action |
+| Refresh token | Triggered by state-scope token | What the page does |
 |---|---|---|
-| `groups` | `GROUPS`, `DEVICE_MEMBERSHIP`, `FULL` | `loadGroups()` — refetch group list |
-| `devices` | `DEVICES`, `DEVICE_MEMBERSHIP`, `DEVICE_SPECIALS`, `FULL` | `loadDevices()` — refetch device list |
+| `groups` | `GROUPS`, `DEVICE_MEMBERSHIP`, `FULL` | loads the group list again |
+| `devices` | `DEVICES`, `DEVICE_MEMBERSHIP`, `DEVICE_SPECIALS`, `FULL`; also sent when a device has answered | loads the device list again |
 | `rl_presets` | `RL_PRESETS` | Refresh RL-preset list + schema; cascade to Specials so the `rl_preset` preset picker refreshes |
 | `wled_presets` | `WLED_PRESETS` | Refresh WLED preset file registry; cascade to Specials so the `wled_preset` dropdown refreshes |
-| `scenes` | `SCENES` | `loadScenes()` — refetch the scenes list |
+| `scenes` | `SCENES` | loads the scene list again |
 
 The `NONE` scope produces an empty list — no tokens fire,
 suppressing any visible refresh.
@@ -165,9 +189,9 @@ typical observed wait was 20–47 seconds before the fix.
 
 **The host's three-layer mitigation:**
 
-1. **Client-side explicit `pagehide` close.** `racelink/static/racelink.js`
-   registers a `pagehide` listener that calls `_es.close()` on the
-   active `EventSource` before the page actually unloads. This
+1. **Client-side explicit `pagehide` close.**
+   `frontend/src/composables/useRaceLinkEvents.ts` registers a `pagehide`
+   listener that closes the active `EventSource` before the page actually unloads. This
    forces the browser to release the underlying socket synchronously
    instead of relying on the implicit, deferred unload-time cleanup.
    `pagehide` (rather than `beforeunload`) is the correct hook —
@@ -206,5 +230,5 @@ configuration.
   Matrix" — full per-element matrix.
 * [`../RaceLink_Host/ui-conventions.md`](../RaceLink_Host/ui-conventions.md) —
   button vocabulary and toast / confirm conventions.
-* [`web-api.md`](web-api.md) — the REST endpoints that
-  `loadGroups()` / `loadDevices()` / preset refresh actually call.
+* [`web-api.md`](web-api.md) — the REST endpoints behind the refresh
+  tokens.
