@@ -564,6 +564,38 @@ volatile-switch (no NVS), 800 ms settle, broadcast
 gateway's pre-scan RF config on exit so a mid-scan exception
 doesn't leave the gateway on the wrong channel.
 
+### A gateway away from its network
+
+A gateway on another channel reports a message to its network as sent, and no
+node hears it. So the transport knows that it is away
+(`racelink/transport/off_channel.py`, base class of `GatewaySerialTransport`):
+
+* `leave_channel()` waits for the messages under way, then refuses new ones.
+  `send_*` returns the outcome `OFF_CHANNEL`. Only `OPC_DEVICES`,
+  `OPC_SET_GROUP`, `OPC_RF_CONFIG` and `OPC_GET_RF_CONFIG` go out, because the
+  scan and the assistant use them on the other channel.
+* `GatewayService.return_to_channel()` ends that, but only after the gateway has
+  confirmed the switch back. It tries three times. Without a confirmation the
+  messages stay refused, and the caller reports it.
+* When a race makes the gateway return, messages wait for it, 3 s at most.
+
+### A race comes first
+
+`Controller.race_active()` asks the timing system through
+`EventSource.race_active()` every time it is needed. The host stores nothing
+about the race, so no lock can be left behind. The plugin answers with
+RotorHazard's race status, true for `STAGING` and `RACING`.
+
+* **Requests.** `racelink/web/race_rules.py` lists every route that changes
+  something, as allowed, refused, or decided by the body. A test fails for a
+  route that is missing there, so a new one needs a decision.
+* **What is running.** Search, status query and channel scan take a `stop`
+  function and end within a second. `PendingMatcher` asks it while it waits. The
+  tasks in `racelink/domain/race.py::TASKS_THAT_GO_ON` cannot stop halfway;
+  `onRaceStage` alerts the operator to them.
+* **What the host does by itself.** Giving groups back after a start and asking
+  whether devices are dimmed wait for the end of the race.
+
 <a id="cross-network-fan-out-stage-3-part-g--broadcasttarget-refactor"></a>
 
 ### Cross-network fan-out (BroadcastTarget)

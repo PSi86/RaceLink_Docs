@@ -318,6 +318,16 @@ SetupChangeAssistant's per-row "Run channel scan" action).
    After the last channel the gateway is restored to its pre-scan
    settings via another volatile switch.
 
+**The network of this gateway hears nothing during a scan,** because the gateway
+is on other channels. A scene says for each of its steps that it was *not sent*
+to that network, and why. Other networks work as usual. If a race is staged, the
+scan ends and the gateway returns first, see
+[what waits until the race has been stopped](../RaceLink_RH_Plugin/operator-setup.md#what-waits-until-the-race-has-been-stopped).
+
+If the gateway does not confirm that it is back, the scan says so and nothing is
+sent to its network until it is. Unplug the gateway and plug it in again; it then
+starts on the channel of its network.
+
 The result panel shows a per-channel table:
 
 * **Known** devices: name + MAC + which network they

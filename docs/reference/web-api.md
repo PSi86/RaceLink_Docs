@@ -36,6 +36,12 @@ below, see [Wire protocol](wire-protocol.md).
   ```json
   { "ok": false, "busy": true, "task": <task snapshot> }
   ```
+* While the timing system has a race running, from its staging until it is
+  stopped, some routes return **HTTP 409** without `busy`:
+  ```json
+  { "ok": false, "race": true, "error": "A race is running. …" }
+  ```
+  See [Routes that wait for the end of a race](#routes-that-wait-for-the-end-of-a-race).
 * Long-running routes return immediately with
   `{"ok": true, "task": <snapshot>}`. Progress is delivered over SSE
   on the `task` event — see [SSE channels](sse-channels.md).
@@ -45,6 +51,30 @@ below, see [Wire protocol](wire-protocol.md).
 * All other unhandled exceptions are caught at the top of each
   handler, logged with type + traceback, and translated to
   **HTTP 500** with `{"ok": false, "error": "<TypeName>: <message>"}`.
+
+## Routes that wait for the end of a race
+
+| Route | Refused during a race |
+|---|---|
+| `POST /api/discover` | always |
+| `POST /api/status` | unless `selection` names exactly one device |
+| `POST /api/gateways/<ident_mac>/channel-scan` | always |
+| `POST /api/devices/update-meta` | with `groupId`, unless `macs` names exactly one device |
+| `POST /api/groups/delete`, `/resort`, `/force`, `/migrate-network` | always |
+| Creating, deleting and migrating a network, clearing its master pairing | always |
+| Updating a network | unless only `name` changes |
+| Radio settings of a gateway or a device | always |
+| Answering a gateway conflict | unless the gateway takes over the settings of the network: `retune_gateway`, and `rebind` without `accept_gateway` |
+| `POST /api/onboarding/repair` | unless case A with one entry in `target_macs` and `run_discover: false` |
+| `POST /api/fw/start`, `POST /api/presets/download` | always |
+| `POST /api/reload`, `/api/state/clear`, `/api/state/backups/<id>/restore` | always |
+
+Everything else goes on. A search, a status query and a channel scan that are
+running when a race is staged end early. Their results have `"stopped": true`
+then and hold what was found until that moment. Without a timing system there is
+no race, and nothing is refused.
+
+The source is `RaceLink_Host/racelink/web/race_rules.py`.
 
 ## Common shapes
 
@@ -342,7 +372,8 @@ have failed. Its result:
   "discoveryGroup": "all",    // or the number
   "createdGroupId": null,     // the group created for newGroupName
   "createdGroupIds": [],      // and those for further networks
-  "targetGroupId": null
+  "targetGroupId": null,
+  "stopped": false            // true: a race has begun, the search ended early
 }
 ```
 
@@ -376,7 +407,9 @@ is used.
 { "ok": true, "task": <task snapshot> }
 ```
 
-Task result: `{ "updated": <int>, "groupId": <int|null>, "selectionCount": <int> }`.
+Task result: `{ "updated": <int>, "groupId": <int|null>, "selectionCount": <int>,
+"stopped": <bool> }`. After `"stopped": true` a device that has not answered keeps
+the state it had.
 
 ### `POST /api/devices/update-meta`
 
@@ -981,6 +1014,15 @@ The task result has one row per scanned frequency in `channels_result`.
 A row for a retired frequency has `"retired": true`, `"channel_id": null`
 and the frequency as `channel_name`.
 
+`stopped` is true if a race has ended the scan early; the row of the channel it
+was on has `"error": "not finished"` then. `error` in the result is a text if the
+gateway has not confirmed that it is back on its channel. Until it has, messages
+to its network are not sent.
+
+During the scan no message reaches the network of this gateway. A scene step
+reports `not sent in network … (the gateway is on another channel at the
+moment)`.
+
 ---
 
 ## Persistence
@@ -1487,7 +1529,7 @@ Shape per `HostWifiService.wifi_interfaces()`.
 |---|---|
 | 400 | request validation (missing/invalid field, empty body where required, scene-action validator failure, file-upload validation, broadcast not allowed for unicast op) |
 | 404 | resource not found (preset, scene, group id, device address) |
-| 409 | task busy — body carries the running task's snapshot |
+| 409 | task busy — body carries the running task's snapshot; or a race is running — `"race": true` |
 | 500 | unhandled exception (incl. transport errors, persistence failures) — body carries `"<TypeName>: <message>"` |
 | 501 | reserved (`/api/specials/get`) |
 | 503 | service not wired up (`scenes`, `rl_presets`, `scene_runner`); gateway service unavailable |

@@ -439,9 +439,15 @@ Use the **shared WebUI** at `/racelink/` for setup:
 
 Use the **side panels** for the common operations:
 
+Between the races, see
+[what waits until the race has been stopped](#what-waits-until-the-race-has-been-stopped):
+
 * **Discover** if a node was reflashed / moved → `rl_btn_get_devices`.
 * **Re-sync groups** if the network state has drifted →
   `rl_btn_force_groups`.
+
+At any time:
+
 * **Quickset preset+brightness** to a group → the `rl_quickset`
   panel.
 * **Set defaults** to put everything into a known state →
@@ -451,13 +457,42 @@ Race events fire automatically via the bindings configured pre-race.
 Staging a race also sends the seats' colours if a start/finish group is
 chosen.
 
+### What waits until the race has been stopped { #what-waits-until-the-race-has-been-stopped }
+
+From the moment a race is staged until it is stopped, the radio belongs to the
+race. RaceLink refuses what asks many devices for an answer or takes them to
+another channel, and says *A race is running. This is possible again when it
+has been stopped.* A race whose time is up is still running until you press
+*Stop*.
+
+| Goes on | Waits |
+|---|---|
+| Scenes, presets, colours, *Global Fade*, *Locate*, start blocks | *Discover Devices*, *Get Status* for a group or all devices, *Channel Scan* |
+| Everything for a single device: its status, its options, its group | Changing the group of several devices, *Set all Groups*, *Re-sync group config*, deleting groups or giving them other numbers |
+| Creating and renaming groups, editing scenes and presets, *Save* | Channels, creating and deleting networks, moving groups to another network, *Release devices* in the Network Manager |
+| Bringing a gateway back, also putting another one in place of a broken one | Firmware updates, fetching WLED presets, loading another configuration |
+
+What is running when you stage a race:
+
+* **A search, a status query and a channel scan** end within a second. They say
+  so, and show what they have found up to then. No device counts as offline or
+  gets another group because of it.
+* **A firmware update, a channel change and changes to groups** go on, because
+  stopping them halfway would leave devices behind. RotorHazard shows a
+  message that says what is still running. Until it has finished, colours and
+  effects can fail to reach the devices.
+
+RaceLink asks RotorHazard for the state of the race every time, so nothing
+stays locked after it. Without RotorHazard, RaceLink knows of no race and
+nothing waits.
+
 ### Troubleshooting during a race
 
 * If something visibly misbehaves, **check the master pill** in
   the shared WebUI's header. ERROR / LINK_LOST tells you where to
   look.
-* Use **Get Status** (Quickbutton or WebUI) to check device
-  reachability.
+* To check a single device, tick it in the WebUI and use **Get Status**. For
+  several devices it waits until the race has been stopped.
 * If a node is stuck in offset mode (a previous cascade scene
   didn't clean up), run a `offset_group(mode=none)` scene to
   flush state. See

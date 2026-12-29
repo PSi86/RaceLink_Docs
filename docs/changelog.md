@@ -17,6 +17,13 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 ## Unreleased — Nothing gets lost on the way
 
 ### Changed
+- **A race comes first.** From the staging until you stop the race, RaceLink
+  refuses searches, status queries of many devices, channel scans, changes of
+  channels, networks and group numbers, and firmware updates. Scenes, presets,
+  colours, fades, start blocks and everything for a single device go on. A
+  search, a status query or a channel scan that is running ends by itself; for
+  anything else that is running, RotorHazard shows a message. See
+  [What waits until the race has been stopped](RaceLink_RH_Plugin/operator-setup.md#what-waits-until-the-race-has-been-stopped).
 - **A channel change asks first who is there.** After a start of the host it
   took all devices for switched off, told none of them, moved the gateway
   alone and reported success. If a device does not answer, the dialog names it
@@ -107,6 +114,12 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   attached. It is not sent now. In a scene such a step says so, and the scene
   goes on. A message to Unconfigured or to all devices reaches every network,
   not the first one only.
+- **A scene during a channel scan says that it was not sent.** The gateway is on
+  other channels then and nobody hears it, but every step counted as sent. The
+  same goes for the Pair Assistant while it fetches devices.
+- **A gateway that does not come back after a channel scan** is no longer taken
+  for present. The scan says so, and nothing is sent to its network until it is
+  back. The dialog did not show any error of a scan before.
 - **A Channel Scan could move a device into another network,** and out of its
   group, if it had just been switched on.
 - **An Offset Group was left out completely** if one of its steps had no
@@ -125,6 +138,9 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   [Web API](reference/web-api.md#post-apionboardingrepair).
 - **Programs that upload a `cfg.json`** through `POST /api/fw/start` get an
   error if it is not from a RaceLink node, or from another type of board.
+- **Programs that search, scan, or change groups and channels** get a 409 with
+  `"race": true` while a race is running, see the
+  [Web API](reference/web-api.md#routes-that-wait-for-the-end-of-a-race).
 
 ## Unreleased — See what the host is doing
 

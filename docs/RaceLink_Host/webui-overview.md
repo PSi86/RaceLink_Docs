@@ -240,6 +240,9 @@ manager**:
    host-side thread independent of the WebUI.
 4. On completion the dialog shows per-device results.
 
+While RotorHazard has a race running, most of these operations are refused, see
+[what waits until the race has been stopped](../RaceLink_RH_Plugin/operator-setup.md#what-waits-until-the-race-has-been-stopped).
+
 ---
 
 ## UI conventions
