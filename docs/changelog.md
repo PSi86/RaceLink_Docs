@@ -48,9 +48,13 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   firmware for long but were missing in the list, for example Theater Rainbow,
   Chase 2, Running Dual, Fairy and Rolling Balls. Devices with older firmware
   show Solid for the first three. Of all these only Scan Dual and Running Dual run
-  in step on several devices and carry the `*`. Twelve more need an LED matrix and
-  are not offered, see
+  in step on several devices and carry the `*`, see
   [the full list](reference/deterministic-effects.md#effects-added-to-the-list-with-wled-1610).
+- **Effects that need an LED matrix are no longer offered.** There are 54 of them,
+  for example GEQ, Black Hole and PS Fire. On a strip they show Solid. A preset that
+  holds one keeps it and still shows its name.
+- **Real names and controls for 16 particle effects.** The list showed "Psdrip"
+  without a single control, for example; now it is PS DripDrop with all of them.
 - **RotorHazard shows when an event action has failed,** with the reason. See
   [When an action fails](RaceLink_RH_Plugin/operator-setup.md#when-an-action-fails).
 - **The device table shows "dimmed?"** while the host does not know whether a
