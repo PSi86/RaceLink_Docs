@@ -355,6 +355,15 @@ A step whose group was deleted sends nothing and is `degraded` as well. In an
 Offset Group the other steps are still sent. A **Sync** step fails if a gateway
 did not send it.
 
+If the network of a step has no gateway attached, the step reaches nobody. It
+is amber, says `not sent in network Start (no gateway connected)`, and the scene
+goes on: the other steps are for other networks. If no gateway is attached at
+all, the first step fails.
+
+After the run the editor sums it up: `Run finished, 1 step incomplete.` with the
+number of the step and the reason if something was left out, `Run stopped at
+step 3` if a step failed and the scene ended there.
+
 ### Scene scope on multi-network setups { #scene-scope-on-multi-network-setups }
 
 When you have multiple gateways attached, every scene carries a

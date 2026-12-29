@@ -581,7 +581,9 @@ as `{"mode": "auto"}` — no migration required.
 | Explicit-mode, one of the listed networks is deleted | The id is silently dropped from the runtime scope; sidebar shows an amber dot until the operator reconciles |
 | Explicit-mode, every listed network is deleted | Scope resolves empty; broadcasts are NOT fanned out (no silent widening back to "all attached"). Run records `error="scope_resolved_empty"` and marks the action degraded |
 | Explicit-mode + action target outside scope at save | Rejected with HTTP 400 — operator must fix the action or widen the scope before saving |
-| The network of a group has no gateway attached | The message is not sent and the action fails (`send_failed`). It does not go out on another gateway |
+| The network of a group or device has no gateway attached | Nothing is sent, and it does not go out on another gateway. The action is degraded and names the network, `not sent in network Start (no gateway connected)`. The scene goes on with the steps for other networks |
+| An action for all, and one of its networks has devices but no gateway | It goes out in the other networks and is degraded with the same text |
+| No gateway attached at all | The action fails |
 | A step targets a deleted group | Nothing is sent for it, the action is degraded |
 
 ### Limits today

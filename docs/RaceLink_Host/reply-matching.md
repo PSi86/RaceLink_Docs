@@ -174,6 +174,9 @@ The startblock service uses this per retry attempt, shrinking
 `sender_filter` to the still-unacked subset on each retry so a flaky
 device cannot waste budget on already-acked targets.
 
+Only start blocks acknowledge a stream that was sent to all. Nodes with older
+firmware do so whatever they are; `sender_filter` leaves them out.
+
 ### Wildcard OPC_DEVICES discovery
 
 ```python

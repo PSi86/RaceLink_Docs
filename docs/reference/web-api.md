@@ -297,11 +297,16 @@ answers (three times at most); `discoveryGroup` decides who answers it.
   "discoveryGroup": 0,        // 0 (default): devices without a group
                               // 1..254: the devices of that group
                               // 255 or "all": every device
-  "targetGroupId": 1,         // put every device that answers in this group;
+  "targetGroupId": 1,         // put the devices that answer in this group;
                               // default 0: assign nothing
   "newGroupName":  "Pit-A"    // create a group and use it as the target
 }
 ```
+
+A group is in one network. A target with devices takes only those of its
+network, an empty one takes the devices that answer if they are all in the same
+network, otherwise none. With `newGroupName` every further network gets a group
+of its own, named `Pit-A (Start)`.
 
 `targetGroupId: 0` assigns nothing. To take devices out of their group use
 [`POST /api/devices/update-meta`](#post-apidevicesupdate-meta) with
@@ -329,11 +334,14 @@ have failed. Its result:
       "reported": 0,          // the group the device has reported
       "group_before": 12,     // its group in the host; null for a new device
       "group": 12,            // and after the search
-      "outcome": "set"
+      "outcome": "set",
+      "left_out": false       // true: not put into the target group, because
+                              // it is in another network
     }
   ],
   "discoveryGroup": "all",    // or the number
-  "createdGroupId": null,
+  "createdGroupId": null,     // the group created for newGroupName
+  "createdGroupIds": [],      // and those for further networks
   "targetGroupId": null
 }
 ```

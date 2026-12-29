@@ -152,7 +152,8 @@ python scripts/mock_ethernet_node.py --mac AABBCCDDEE01 --group 1 --node-port 50
 
 It answers the **full opcode set** the firmware does: `IDENTIFY_REPLY`
 to discovery, telemetry on `OPC_STATUS`, applies `OPC_PRESET`, ACKs
-`OPC_SET_GROUP` / `OPC_CONFIG` / `OPC_STREAM`, replies to
+`OPC_SET_GROUP` / `OPC_CONFIG` / `OPC_STREAM` (sent to all, only with the
+`--dev-type` of a start block, 50 or 51), replies to
 `OPC_GET_CONFIG`, and accepts `OPC_CONTROL` / `OPC_SYNC` / `OPC_OFFSET` /
 `OPC_INDICATE` / `OPC_SEAT_COLORS` / `OPC_TRACK_FX`. Run several instances with different `--mac` /
 `--node-port` to emulate a small fleet. The host's end-to-end tests

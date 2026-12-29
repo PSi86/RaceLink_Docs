@@ -47,6 +47,19 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   table shows who is there.
 
 ### Fixed
+- **A search with a target group looks at the networks.** The button in the
+  RaceLink panel of RotorHazard put the devices of all networks into one group,
+  and messages to that group reached only one of the networks. It takes the
+  devices of the group's network now, creates one new group for every network,
+  saves the result, and says what has become of the devices. See
+  [Discover Devices in the panel](RaceLink_RH_Plugin/operator-setup.md#discover-devices-in-the-panel).
+- **The scene editor says what a run left out.** It showed only `Run failed.` as
+  soon as one step was not complete, also when the scene had gone on.
+- **Firmware and `cfg.json` can be uploaded together.** The device restarted
+  after the `cfg.json`, and the firmware always failed.
+- **Pilots sent to a group are confirmed by its start blocks only.** Every other
+  device of the network answered too, which took radio time. Needs new firmware
+  on the devices; old and new ones work together.
 - **"Forget master MAC" works.** The host sent a number that no device knows.
   The device confirmed it, so the page reported a success. It is released from
   its gateway now, and the next one that finds it gives it its group back. The
@@ -61,9 +74,10 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   configuration or loading another one took the group from the quickset, the
   start/finish tint and the event actions for good.
 - **With several gateways, a message to a group whose network has none** went
-  out on another gateway and counted as sent. The action fails now. A message
-  to Unconfigured or to all devices reaches every network, not the first one
-  only.
+  out on another gateway and counted as sent, also if that was the only gateway
+  attached. It is not sent now. In a scene such a step says so, and the scene
+  goes on. A message to Unconfigured or to all devices reaches every network,
+  not the first one only.
 - **A Channel Scan could move a device into another network,** and out of its
   group, if it had just been switched on.
 - **An Offset Group was left out completely** if one of its steps had no

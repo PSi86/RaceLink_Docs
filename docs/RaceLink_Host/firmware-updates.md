@@ -57,12 +57,18 @@ Per device, the host:
 3. Verifies the node's MAC via `/json/info`.
 4. (Optional) compares the `cfg.json` with the settings of the node, see
    [below](#a-cfgjson-only-for-the-same-type-of-board), and uploads
-   `presets.json` and/or `cfg.json`.
+   `presets.json`.
 5. Uploads the firmware binary.
 6. Disconnects host WiFi from the rebooting device.
 7. Waits for the device to re-announce on the RaceLink radio, then for
    the auto-restore path to push its old group ID back.
-8. **AP-close cleanup is conditional** — on a clean upload the WLED
+8. (Optional) uploads the `cfg.json`. The node restarts after the firmware
+   and again after the `cfg.json`, so with both of them the host repeats
+   steps 1 to 3 before the `cfg.json`, and steps 6 and 7 after it. The
+   firmware comes first, because older firmware can drop settings it does
+   not know. If the firmware cannot be installed, the settings stay as they
+   were.
+9. **AP-close cleanup is conditional** — on a clean upload the WLED
    reboot drops the AP automatically. The AP-disable `OPC_CONFIG` only
    fires when AP-enable succeeded *but* a later step failed (so the AP
    is still broadcasting and would expose the WLED AP credentials).
@@ -79,7 +85,7 @@ Per device, the host:
 | Device reboot → `IDENTIFY_REPLY` | ~2 s |
 | Auto-restore `SET_GROUP` ACK | ~0.5 s |
 | AP-close ACK (only on the error-after-AP-open path) | ~0.3 s (up to 3 s) |
-| **Per-device subtotal (success path)** | **~20 s** |
+| **Per-device subtotal (success path)** | **20 to 30 s**, with firmware and `cfg.json` ~35 s |
 
 No NetworkManager profile pre-creation is needed — the host talks to
 `nmcli` directly. On a fresh Linux machine the one-time polkit grant
@@ -96,7 +102,8 @@ first and uploads nothing if
 
 * the radio pins differ, or one of the two uses Ethernet,
 * the node does not answer the question, or its firmware is older than v0.1.4
-  and does not say its pins; update the firmware first, on its own,
+  and does not say its pins; update the firmware first, or together with the
+  `cfg.json`, then the host asks the node after the firmware update,
 * the file has *MAC filter persist* on and names another gateway than the one
   of the node, which would then be ignored.
 

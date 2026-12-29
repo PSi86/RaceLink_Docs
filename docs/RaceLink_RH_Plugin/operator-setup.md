@@ -78,8 +78,8 @@ fixed the "Redefining panel" log spam).
 |---|---|---|
 | **`rl_device_config`** | TEXT (read-only) | Shows the current RaceLink device list — one line per device with MAC, group, capability. Updates on `DEVICES` / `DEVICE_MEMBERSHIP` scope events. |
 | **`rl_groups_config`** | TEXT (read-only) | Shows the current group list with member counts. Updates on `GROUPS` scope events. |
-| **`rl_assignToGroup`** | SELECT | Target group for the *Assign* quickbutton. Options refresh on `GROUPS` scope events. Excludes the synthetic group 0 ("Unconfigured"). |
-| **`rl_assignToNewGroup`** | TEXT | Type a new group name to create-and-assign in one action. Static; not refreshed by state-scope events. |
+| **`rl_assignToGroup`** | SELECT | The group **Discover Devices** puts the devices it finds into, or *New Group*. Options refresh on `GROUPS` scope events. Excludes the synthetic group 0 ("Unconfigured"). |
+| **`rl_assignToNewGroup`** | TEXT | Name of the new group. The time of the search is added. Static; not refreshed by state-scope events. |
 
 ### Quickbuttons
 
@@ -87,7 +87,7 @@ These execute immediately when clicked — no follow-up dialog.
 
 | Button | What it does | Wire impact |
 |---|---|---|
-| **`rl_btn_get_devices`** | Run **Discover Devices**. Same as the WebUI's Discover button. | 1× broadcast `OPC_DEVICES`, RX window collects replies. |
+| **`rl_btn_get_devices`** | Run **Discover Devices**: search for devices without a group and put them into the chosen or a new group, see [below](#discover-devices-in-the-panel). | `OPC_DEVICES` broadcast, up to three times, then `OPC_SET_GROUP` to each device found. |
 | **`rl_btn_force_groups`** | Re-broadcast every device's stored `groupId`. The recovery action when nodes have been reflashed or moved between gateways and their in-radio state has drifted from the host's view of them. | N× `OPC_SET_GROUP` to each device. |
 | **`rl_btn_set_defaults`** | Apply the operator-configured default RL preset across the fleet. Shorthand for "everything to known-good state". | 1× `OPC_PRESET` per group / device, depending on configuration. |
 | **`rl_run_autodetect`** | Trigger the auto-detect workflow (capabilities, specials defaults). | Per-device probes; mostly sequential `OPC_STATUS` and `OPC_CONFIG`. |
@@ -95,6 +95,23 @@ These execute immediately when clicked — no follow-up dialog.
 The four quickbuttons are **static** — they're registered once on
 plugin load and never re-registered. State changes do not refresh
 them.
+
+### Discover Devices in the panel { #discover-devices-in-the-panel }
+
+A group is in one network. So a group with devices takes only those of its
+network, and an empty group takes the devices found if they are all in the same
+one. *New Group* creates one group for every network in which something was
+found, with the name of the network added, and none if nothing answers.
+
+At the end RotorHazard shows what has happened, for example:
+
+> Search finished, 3 devices found. 2 are now in group 'Gate 1'. Not in it,
+> because it is in another network: WLED Rev3-4 (network Start).
+
+A device counts as in the group only when it has confirmed it. The button does
+nothing while the host is busy with another task, and says so. The
+[search in the WebUI](../RaceLink_Host/device-setup.md) lets you look at the
+result first and choose which devices go into which group.
 
 ---
 
