@@ -834,8 +834,9 @@ not match the settings.
 
 ### `PUT /api/networks/<id>`
 
-Change the stored network. This sends nothing to devices; a move over the
-air is a migration.
+Change the stored network. This sends nothing to devices. While its gateway is
+attached, move a network with
+[`migrate`](#post-apinetworksidmigrate), so that it does not differ from it.
 
 **Request body** (all fields optional):
 ```jsonc
@@ -862,7 +863,9 @@ Runs as the task `rf_migration`, see
 **Request body**:
 ```jsonc
 {
-  "target_rf_config": { ... },   // the P_RfConfig fields
+  "channel_id": 3,               // a channel of the table, with "region" if that
+                                 // changes, too
+  "target_rf_config": { ... },   // or raw values: the P_RfConfig fields
   "stop_if_missing": true,       // optional, default false: change nothing if a
                                  // known device does not answer
   "force_offline":   false       // optional: also send to devices that do not answer
@@ -871,7 +874,11 @@ Runs as the task `rf_migration`, see
 
 The task first asks on the present channel who is there. If `stop_if_missing`
 ends it, its result has `"ok": false`, `"stage": "missing"` and the MACs in
-`missing`. Without it the change goes on, and `missing` still names them.
+`missing`. Without it the change goes on, and `missing` still names them. The
+stored network changes when the gateway has taken the new settings.
+
+**Errors**: 400 (unknown channel, or too close to another network), 404
+(unknown network).
 
 ### `POST /api/onboarding/repair`
 

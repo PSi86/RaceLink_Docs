@@ -22,6 +22,9 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   alone and reported success. If a device does not answer, the dialog names it
   now before anything changes. See
   [Devices that do not answer](RaceLink_Host/multi-network.md#devices-that-do-not-answer).
+- **A network has a new channel when its gateway has it.** The Network Manager
+  stored it before asking, so *Cancel* left the network on another channel than
+  its gateway and devices.
 - **The step of a deleted group sends nothing.** Until now it reached every
   device without a group, so all of them after a restart. The scene editor
   marks such steps. Steps from groups that were deleted earlier still go to

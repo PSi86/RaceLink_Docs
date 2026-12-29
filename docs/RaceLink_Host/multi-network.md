@@ -235,15 +235,16 @@ same four-phase TaskManager job:
   live phase / index / total / current MAC and shows a progress
   bar. When the task completes, the wizard flips to `done` (or
   `error`) with a Close button.
-* **NetworkManagerDialog → edit channel → Save.** If the new RF
-  config differs from what the gateway is actually broadcasting
-  (`gateways.get(mac).rf_config_actual`), a confirmation prompt
-  asks whether to push to the gateway. Choosing **Migrate**
-  kicks the same TaskManager job; progress shows in the master
-  bar's task line.
-* **NetworkManagerDialog → "Custom RF" → Save.** Same flow as
-  the channel edit, just with raw P_RfConfig values from the
-  channel-table's "unchanged" option.
+* **Network Manager → another channel → Save.** The host asks
+  whether to move the gateway and its devices. Choosing
+  **Migrate** starts the task; progress shows in the dialog and in
+  the header. The network has the new channel when the gateway
+  has taken it. Until then, and after **Cancel**, the old one stays
+  stored. Without a gateway attached, only the stored channel
+  changes.
+* **Network Manager → Save, while the gateway has other settings
+  than the network.** The host offers to push the network's
+  settings.
 
 A single migration job at a time — the host returns `409 busy`
 if another long-running task (firmware update, channel scan)
