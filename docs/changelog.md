@@ -14,263 +14,37 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 > in the maintainer-internal engineering ledger and never reaches
 > this file.
 
-## Unreleased — Nothing gets lost on the way
+## Unreleased — Races first, a new search, and groups that keep their numbers
 
-### Changed
-- **A race comes first.** From the staging until you stop the race, RaceLink
-  refuses searches, status queries of many devices, channel scans, changes of
-  channels, networks and group numbers, and firmware updates. Scenes, presets,
-  colours, fades, start blocks and everything for a single device go on. A
-  search, a status query or a channel scan that is running ends by itself; for
-  anything else that is running, RotorHazard shows a message. See
-  [What waits until the race has been stopped](RaceLink_RH_Plugin/operator-setup.md#what-waits-until-the-race-has-been-stopped).
-- **A channel change asks first who is there.** After a start of the host it
-  took all devices for switched off, told none of them, moved the gateway
-  alone and reported success. If a device does not answer, the dialog names it
-  now before anything changes. See
-  [Devices that do not answer](RaceLink_Host/multi-network.md#devices-that-do-not-answer).
-- **A network has a new channel when its gateway has it.** The Network Manager
-  stored it before asking, so *Cancel* left the network on another channel than
-  its gateway and devices.
-- **The step of a deleted group sends nothing.** Until now it reached every
-  device without a group, so all of them after a restart. The scene editor
-  marks such steps. Steps from groups that were deleted earlier still go to
-  Unconfigured, because they look the same as chosen ones; check them once.
-- **A snapshot of the configuration contains the scenes.** Loading one brings
-  them back. A snapshot from before has none; the present scenes stay then, and
-  the page says so.
-- **The node firmware is built on WLED 16.1.0.** Effect numbers and settings
-  stay as they are; Meteor shows one meteor as before. WLED's own info page now
-  calls the battery voltage *invalid* when it is above the configured maximum,
-  4.2 V by default. RaceLink reads the voltage all the same. See
-  [Battery-powered nodes](RaceLink_WLED/operator-setup.md#battery-powered-nodes).
-- **The Pair Assistant asks for the network** if several gateways are
-  attached, and refuses what would leave devices behind or put two networks on
-  one channel. Devices need not be switched off and on for it any more. See
-  [the four cases](RaceLink_Host/multi-network.md#setup-change-assistant).
-
-### Added
-- **More effects in the effect list.** Morse Code, Xmas Twinkle, Analog Clock 2D
-  and the palette Fireworks came with WLED 16.1.0. 29 others have been in the
-  firmware for long but were missing in the list, for example Theater Rainbow,
-  Chase 2, Running Dual, Fairy and Rolling Balls. Devices with older firmware
-  show Solid for the first three. Of all these only Scan Dual and Running Dual run
-  in step on several devices and carry the `*`, see
-  [the full list](reference/deterministic-effects.md#effects-added-to-the-list-with-wled-1610).
-- **Effects that need an LED matrix are no longer offered.** There are 54 of them,
-  for example GEQ, Black Hole and PS Fire. On a strip they show Solid. A preset that
-  holds one keeps it and still shows its name.
-- **Real names and controls for 16 particle effects.** The list showed "Psdrip"
-  without a single control, for example; now it is PS DripDrop with all of them.
-- **RotorHazard shows when an event action has failed,** with the reason. See
-  [When an action fails](RaceLink_RH_Plugin/operator-setup.md#when-an-action-fails).
-- **The device table shows "dimmed?"** while the host does not know whether a
-  device is dimmed. It asks for that when the radio is free. The table used to
-  show nothing after a fade to 50 %, and *dimmed* after a fade to 100 %.
-- **After its start the host asks all known devices for their status,** so the
-  table shows who is there.
-
-### Fixed
-- **A search with a target group looks at the networks.** The button in the
-  RaceLink panel of RotorHazard put the devices of all networks into one group,
-  and messages to that group reached only one of the networks. It takes the
-  devices of the group's network now, creates one new group for every network,
-  saves the result, and says what has become of the devices. See
-  [Discover Devices in the panel](RaceLink_RH_Plugin/operator-setup.md#discover-devices-in-the-panel).
-- **No device misses a command because it is still answering.** A device about
-  to answer a status query or a search hears nothing, about half a second. The
-  next command waits for the answers now.
-- **The 3.7″ start block draws every picture in full.** It used to draw only the
-  difference to the previous one, and the result was not clean. A picture takes
-  about three seconds now. Needs new firmware on the start block.
-- **A node reports its battery voltage right after its start,** not 0 V for the
-  first ten seconds. Needs new firmware on the node.
-- **The Heltec V4 gateway transmits at full strength.** Its amplifier was never
-  switched on, so devices heard this gateway only from nearby. Needs new
-  firmware on the gateway. The power at the antenna is the one that is set,
-  14 dBm. See [Gateway pin map](reference/hardware.md#gateway-pin-map).
-- **The scene editor says what a run left out.** It showed only `Run failed.` as
-  soon as one step was not complete, also when the scene had gone on.
-- **Firmware and `cfg.json` can be uploaded together.** The device restarted
-  after the `cfg.json`, and the firmware always failed.
-- **Pilots sent to a group are confirmed by its start blocks only.** Every other
-  device of the network answered too, which took radio time. Needs new firmware
-  on the devices; old and new ones work together.
-- **"Forget master MAC" works.** The host sent a number that no device knows.
-  The device confirmed it, so the page reported a success. It is released from
-  its gateway now, and the next one that finds it gives it its group back. The
-  page says whether the device has confirmed it. See
-  [Forget master MAC](RaceLink_WLED/master-pairing.md#manual-control-forget-master-mac).
-- **A `cfg.json` goes only to the same type of board.** The file of another one
-  left a device without a radio. See
-  [Firmware updates](RaceLink_Host/firmware-updates.md#a-cfgjson-only-for-the-same-type-of-board).
-- **"Locate" says when nothing was sent,** and why. The page showed "Locating…"
-  in any case.
-- **RotorHazard settings come back with their group.** Starting an empty
-  configuration or loading another one took the group from the quickset, the
-  start/finish tint and the event actions for good.
-- **With several gateways, a message to a group whose network has none** went
-  out on another gateway and counted as sent, also if that was the only gateway
-  attached. It is not sent now. In a scene such a step says so, and the scene
-  goes on. A message to Unconfigured or to all devices reaches every network,
-  not the first one only.
-- **A scene during a channel scan says that it was not sent.** The gateway is on
-  other channels then and nobody hears it, but every step counted as sent. The
-  same goes for the Pair Assistant while it fetches devices.
-- **A gateway that does not come back after a channel scan** is no longer taken
-  for present. The scan says so, and nothing is sent to its network until it is
-  back. The dialog did not show any error of a scan before.
-- **A Channel Scan could move a device into another network,** and out of its
-  group, if it had just been switched on.
-- **An Offset Group was left out completely** if one of its steps had no
-  receiver. The other steps are sent now.
-- **A message that the gateway refused because it was busy** is sent again. It
-  was lost if devices do not answer that message, and the scene stopped.
-- **Answers that came after a busy gateway** are no longer too late for the
-  host.
-- **A Sync step that no gateway has sent** counts as failed.
-- **A gateway with old firmware no longer holds up every staging for 2 s**
-  because of the start/finish tint.
+Update the host and the RotorHazard plugin together, then the gateways, then
+the nodes. An older plugin offers free group numbers as a group named
+*(deleted)*, and so does an older host. Nodes with older firmware go on working
+with the new host. What needs new firmware on a device says so.
 
 ### Breaking
+- **Deleting a group no longer moves up the groups behind it.** Programs that
+  use `POST /api/groups/delete` and expect that need
+  [`POST /api/groups/resort`](reference/web-api.md#post-apigroupsresort), which
+  deletes a group and closes the gap.
+- **Do not go back to an older host once a scene contains a Global Fade.** Older
+  versions empty such a scene and save it that way. The host keeps a copy
+  of the scene file from before the first fade, `rl_scenes.before-fade.json`.
+- **EU868 channels 3, 4 and 5 have new frequencies,** see below. Update the
+  host before the nodes, because old and new versions disagree about these
+  channels. Programs that select one of them by number get the new frequency.
+- **Programs that search, scan, or change groups and channels** get a 409 with
+  `"race": true` while a race is running, see the
+  [Web API](reference/web-api.md#routes-that-wait-for-the-end-of-a-race).
 - **Programs that use `POST /api/onboarding/repair`** have to name the network
   if several gateways are attached, see the
   [Web API](reference/web-api.md#post-apionboardingrepair).
 - **Programs that upload a `cfg.json`** through `POST /api/fw/start` get an
   error if it is not from a RaceLink node, or from another type of board.
-- **Programs that search, scan, or change groups and channels** get a 409 with
-  `"race": true` while a race is running, see the
-  [Web API](reference/web-api.md#routes-that-wait-for-the-end-of-a-race).
-
-## Unreleased — See what the host is doing
-
-### Changed
-- **The header says in words what is running, with a bar.** It names the
-  device that is being told or asked, says when one does not answer, and shows
-  the result at the end. The dialogs for re-syncing, group numbers, moving
-  groups and radio settings show the same. See
-  [the progress display](RaceLink_Host/webui-overview.md#what-the-host-is-doing-the-progress-display).
-- **A setting for a silent device is given up after 5 s instead of 18 s.**
-  The host still tries three times.
-- Tasks report what they wait for, see the
-  [task snapshot](reference/web-api.md#task-snapshot).
-
-### Fixed
-- **A setting counts as set only when the device has confirmed it.** The
-  Device Options showed a new value as that of the device before it had
-  answered, and also when it never did.
-- **Get Status no longer loses its result when many devices are silent.**
-  With four or more of them on one gateway it could report `0 online`,
-  although others had answered.
-- **The gateway wizard names the device** that gets new radio settings. It
-  counted every step as a device.
-
-## Unreleased — Search for devices, then assign them
-
-### Changed
-- **Discover Devices shows what it has found.** The dialog lists every
-  device that has answered, with the group it reported, its group in the
-  host and what happened. You assign the devices from that list, to a group,
-  to a new one or to Unconfigured. The search itself assigns no new group.
-  See [Discover devices](RaceLink_Host/device-setup.md#discover-devices).
-- **All groups finds every device in range,** also one whose group does not
-  exist on this host. It no longer asks for each group in turn.
-- **A search shows how long it still waits,** with one bar per network, and
-  so does the channel scan. The bar is full again after every answer.
-- **A search is faster.** A network in which nobody answers is done after 2 s
-  instead of 5 s. Radio settings slower than SF7 at 125 kHz keep the 5 s.
 
 ### Added
-- **The device table shows devices that report a group that does not exist
-  here.** They are listed under Unconfigured and can be addressed.
-- `POST /api/discover` returns a list of the devices that have answered. See
-  the [Web API](reference/web-api.md#post-apidiscover).
 
-### Fixed
-- **A search could miss a device** when several answered at the same time. It
-  asks again now until no further device answers.
-- **"Dwell per channel" of the channel scan had no effect.** Every channel
-  without an answer took 5 s, whatever was set.
-- **A device could be listed in a group of another network** when it reported
-  the number of that group.
-- **A device that has not confirmed its new group is not shown as offline**
-  any more when you ask for its status alone.
-- **Two group changes in a row for one device** can no longer arrive in the
-  wrong order.
+**Race**
 
-## Unreleased — Groups keep their numbers
-
-### Changed
-- **Deleting a group leaves its number free.** All other groups keep
-  theirs, and only the devices of the deleted group get a message. Until
-  now all groups behind it moved up, and devices that were not told went on
-  reacting to their old number.
-- **Manage groups collects your changes.** Reorder groups, delete several
-  and close gaps, then apply it all at once. Each device gets at most one
-  message. The dialog shows beforehand what will change. See
-  [Manage groups](RaceLink_Host/device-setup.md#manage-groups).
-- **No scene starts while devices are being told their new number,** and
-  the numbers do not change while a scene runs.
-
-### Added
-- **The device table marks devices that have not confirmed their group.**
-  They get it as soon as they answer.
-- **RotorHazard settings follow their group.** This now includes the event
-  actions, the quickset and the group for discovered devices. If the group
-  was deleted they send nothing and say so. See
-  [When groups get other numbers](RaceLink_RH_Plugin/operator-setup.md#when-groups-get-other-numbers).
-
-### Fixed
-- **A search no longer puts a device into the wrong group.** A device that
-  reported the number of a deleted group was added to the group that had
-  this number by then.
-- **A scene that was open while the groups changed** is no longer saved or
-  run with the old numbers. The editor asks you to check it first.
-- *Re-sync group config* shows how many devices were reached.
-
-### Breaking
-- **Programs that use `POST /api/groups/delete`** can no longer expect the
-  groups behind the deleted one to move up. Use
-  [`POST /api/groups/resort`](reference/web-api.md#post-apigroupsresort)
-  to delete a group and close the gap.
-- **Update host and RotorHazard plugin together.** Older plugins offer free
-  numbers as a group named *(deleted)*, and so do older hosts.
-
-## Unreleased — Global fade, and groups that come back on their own
-
-### Added
-- **New scene step *Global Fade*.** It dims all groups, only some, or all
-  except some to a share of their own brightness, and brings them back.
-  The next colour ends the dimming, unless its step has *Keep dimming*
-  ticked. It needs the new host, gateway and node firmware. See
-  [Scene authoring](RaceLink_Host/scene-authoring.md#global-fade).
-- **A new packet,** `OPC_FADE` (`0x11`), and two new flags in the flags
-  byte. Nodes with older firmware ignore the packet and stay bright.
-- **A gateway reports messages it does not know.** Until now it dropped
-  them without a word.
-
-### Changed
-- **The brightness in `OPC_SYNC` has no effect any more.** The gateway
-  repeated it every 30 seconds, so a brightness sent to one group could dim
-  another one half a minute later.
-
-### Fixed
-- **Devices that were switched on before the host get their group back.**
-  So do devices that were switched on before their gateway was connected,
-  and devices that answer a search. Until now they stayed without a group
-  until *Re-sync group config*.
-
-### Wire protocol
-- **`PROTO_VER_MINOR` is now 2,** so the protocol version is 2.2.
-
-### Breaking
-- **Do not go back to an older host once a scene contains a fade.** Older
-  versions empty such a scene and save it that way. The host keeps a copy
-  of the scene file from before the first fade, `rl_scenes.before-fade.json`.
-
-## Unreleased — The start/finish gate in the seat's colour
-
-### Added
 - **The start/finish gate lights up in the colour of the pilot's seat when
   the pilot arrives there.** It is a soft tint in the running effect, never
   a flash. Choose the group, strength and duration in the new RotorHazard
@@ -282,45 +56,216 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   lap through `POST /api/groups/lap-positions`; there is no control for it
   in the WebUI yet. See
   [Track effects](RaceLink_Host/architecture.md#track-effects).
-- **Two new packets,** `OPC_SEAT_COLORS` (`0x0F`) and `OPC_TRACK_FX`
-  (`0x10`). Nothing existing changes. Nodes with older firmware ignore
-  them, gateways with older firmware do not forward them.
+- **RotorHazard shows when an event action has failed,** with the reason. See
+  [When an action fails](RaceLink_RH_Plugin/operator-setup.md#when-an-action-fails).
 
-### Wire protocol
-- **`PROTO_VER_MINOR` is now 1,** so the protocol version is 2.1. The
-  earlier additions, such as `OPC_RF_CONFIG`, had not raised it. The
-  number is not sent over the air and has no effect on compatibility.
+**Scenes and effects**
 
-## Unreleased — EU channels inside one sub-band
+- **New scene step *Global Fade*.** It dims all groups, only some, or all
+  except some to a share of their own brightness, and brings them back.
+  The next colour ends the dimming, unless its step has *Keep dimming*
+  ticked. The device table shows which devices are dimmed, or *dimmed?* while
+  the host does not know it. It needs the new host, gateway and node firmware.
+  See [Scene authoring](RaceLink_Host/scene-authoring.md#global-fade).
+- **More effects in the effect list.** Morse Code, Xmas Twinkle, Analog Clock 2D
+  and the palette Fireworks came with WLED 16.1.0. 29 others have been in the
+  firmware for long but were missing in the list, for example Theater Rainbow,
+  Chase 2, Running Dual, Fairy and Rolling Balls. Devices with older firmware
+  show Solid for the first three. Of all these only Scan Dual and Running Dual run
+  in step on several devices and carry the `*`, see
+  [the full list](reference/deterministic-effects.md#effects-added-to-the-list-with-wled-1610).
+- **Real names and controls for 16 particle effects.** The list showed "Psdrip"
+  without a single control, for example; now it is PS DripDrop with all of them.
+
+**Devices and groups**
+
+- **RotorHazard settings follow their group** when it gets another number: the
+  event actions, the quickset, the group for discovered devices and the
+  start/finish tint. If the group was deleted they send nothing and say so.
+  They have it again when a configuration with this group is loaded. See
+  [When groups get other numbers](RaceLink_RH_Plugin/operator-setup.md#when-groups-get-other-numbers).
+- **The device table marks devices that have not confirmed their group.**
+  They get it as soon as they answer.
+- **The device table shows devices that report a group that does not exist
+  here.** They are listed under Unconfigured and can be addressed.
+- **After its start the host asks all known devices for their status,** so the
+  table shows who is there.
 
 ### Changed
-- **EU868 channels 3, 4 and 5 have new frequencies:** 866.6, 867.2 and
-  869.525 MHz instead of 868.7, 869.2 and 869.7 MHz. The earlier ones
-  reached into alarm bands. Numbers and names stay the same, channels 1
-  and 2 and the US915 region are unchanged. Existing networks and nodes
-  keep their frequency until you move them; see
+
+**Race**
+
+- **A race comes first.** From the staging until you stop the race, RaceLink
+  refuses searches, status queries of many devices, channel scans, changes of
+  channels, networks and group numbers, and firmware updates. Scenes, presets,
+  colours, fades, start blocks and everything for a single device go on. A
+  search, a status query or a channel scan that is running ends by itself; for
+  anything else that is running, RotorHazard shows a message. See
+  [What waits until the race has been stopped](RaceLink_RH_Plugin/operator-setup.md#what-waits-until-the-race-has-been-stopped).
+
+**Searching for devices**
+
+- **Discover Devices shows what it has found.** The dialog lists every
+  device that has answered, with the group it reported, its group in the
+  host and what happened. You assign the devices from that list, to a group,
+  to a new one or to Unconfigured. The search itself assigns no new group.
+  `POST /api/discover` returns the same list. See
+  [Discover devices](RaceLink_Host/device-setup.md#discover-devices).
+- **All groups finds every device in range,** also one whose group does not
+  exist on this host. It no longer asks for each group in turn.
+- **A search is faster.** A network in which nobody answers is done after 2 s
+  instead of 5 s. Radio settings slower than SF7 at 125 kHz keep the 5 s.
+
+**Groups**
+
+- **Deleting a group leaves its number free.** All other groups keep
+  theirs, and only the devices of the deleted group get a message. Until
+  now all groups behind it moved up, and devices that were not told went on
+  reacting to their old number.
+- **Manage groups collects your changes.** Reorder groups, delete several
+  and close gaps, then apply it all at once. Each device gets at most one
+  message. The dialog shows beforehand what will change, and no scene starts
+  while devices are being told their new number. See
+  [Manage groups](RaceLink_Host/device-setup.md#manage-groups).
+- **The step of a deleted group sends nothing.** Until now it reached every
+  device without a group, so all of them after a restart. The scene editor
+  marks such steps. Steps from groups that were deleted earlier still go to
+  Unconfigured, because they look the same as chosen ones; check them once.
+
+**Channels and networks**
+
+- **EU868 channels 3, 4 and 5 are at 866.6, 867.2 and 869.525 MHz** instead of
+  868.7, 869.2 and 869.7 MHz. The earlier ones reached into alarm bands.
+  Numbers and names stay the same, channels 1 and 2 and the US915 region are
+  unchanged. Existing networks and nodes keep their frequency until you move
+  them. A Channel Scan of all channels also searches the three earlier
+  frequencies. See
   [Region & Channels](reference/channels.md#frequencies-that-are-no-longer-offered).
-- **A Channel Scan of all channels** also searches the three earlier
-  frequencies.
-- **Web API:** `GET /api/networks` has a new field `retired_channel`, and
-  `GET /api/channels` a new key `retired`. Both routes, changing a network
-  and the channel scan are now in the
-  [Web API reference](reference/web-api.md#networks-channels).
+- **A channel change asks first who is there.** After a start of the host it
+  took all devices for switched off, told none of them, moved the gateway
+  alone and reported success. If a device does not answer, the dialog names it
+  now before anything changes. See
+  [Devices that do not answer](RaceLink_Host/multi-network.md#devices-that-do-not-answer).
+- **A network has a new channel when its gateway has it.** The Network Manager
+  stored it before asking, so *Cancel* left the network on another channel than
+  its gateway and devices.
+- **The Pair Assistant asks for the network** if several gateways are
+  attached, and refuses what would leave devices behind or put two networks on
+  one channel. Devices need not be switched off and on for it any more. See
+  [the four cases](RaceLink_Host/multi-network.md#setup-change-assistant).
+
+**The page**
+
+- **The header says in words what is running, with a bar.** It names the
+  device that is being told or asked, says when one does not answer, and shows
+  the result at the end. Searches and channel scans show how long they still
+  wait. The dialogs for re-syncing, group numbers, moving
+  groups and radio settings show the same. See
+  [the progress display](RaceLink_Host/webui-overview.md#what-the-host-is-doing-the-progress-display).
+- **A setting for a silent device is given up after 5 s instead of 18 s.**
+  The host still tries three times.
+- **Effects that need an LED matrix are no longer offered.** There are 54 of them,
+  for example GEQ, Black Hole and PS Fire. On a strip they show Solid. A preset that
+  holds one keeps it and still shows its name.
+- **Scenes with "Stop on first error" now also stop when the gateway did
+  not send a message.** This is the default setting. Until now such a
+  scene went on with a step missing. Switch the option off for scenes
+  that should always play through.
+- **A snapshot of the configuration contains the scenes.** Loading one brings
+  them back. A snapshot from before has none; the present scenes stay then, and
+  the page says so.
+
+**Firmware and programs**
+
+- **The node firmware is built on WLED 16.1.0.** Effect numbers and settings
+  stay as they are; Meteor shows one meteor as before. WLED's own info page now
+  calls the battery voltage *invalid* when it is above the configured maximum,
+  4.2 V by default. RaceLink reads the voltage all the same. See
+  [Battery-powered nodes](RaceLink_WLED/operator-setup.md#battery-powered-nodes).
+- **Web API:** tasks report what they wait for, see the
+  [task snapshot](reference/web-api.md#task-snapshot). `GET /api/networks` has a
+  new field `retired_channel`, and `GET /api/channels` a new key `retired`.
 
 ### Fixed
-- **Renaming a network no longer sends its channel along**, so a new
-  name cannot change the frequency.
-- **A node that the host moved to another channel shows the new channel
-  number.** Its info page kept the old number beside the new frequency.
 
-### Breaking
-- **Update the host before the nodes.** Versions with the old and the
-  new table disagree about channels 3 to 5. API clients that select one
-  of these channels by number get the new frequency.
+**Messages that got lost, or counted as sent**
 
-## Unreleased — Channel changes, start blocks and node Wi-Fi
+- **A message is no longer lost when the gateway is busy,** or when two parts of
+  the host send at the same time. The host sends one message after the other
+  and repeats it if the gateway refuses it.
+- **No device misses a command because it is still answering.** A device about
+  to answer a status query or a search hears nothing, about half a second. The
+  next command waits for the answers now.
+- **What was not sent counts as failed.** That goes for presets, colours,
+  offsets, Sync steps and the commands of the Node Config toolbar. The page
+  showed the new state or "Sent" anyway.
+- **A message to a group whose gateway is not attached** went out on another
+  gateway and counted as sent. It is not sent now. In a scene such a step says
+  so, and the scene goes on. A message to Unconfigured or to all devices
+  reaches every network, not the first one only.
+- **A scene during a channel scan says that it was not sent.** The gateway is on
+  other channels then and nobody hears it, but every step counted as sent. The
+  same goes for the Pair Assistant while it fetches devices.
+- **An Offset Group was left out completely** if one of its steps had no
+  receiver. The other steps are sent now.
+- **The scene editor says what a run left out.** It showed only `Run failed.` as
+  soon as one step was not complete, also when the scene had gone on.
+- **"Locate" says when nothing was sent,** and why. The page showed "Locating…"
+  in any case.
 
-### Fixed
+**Start blocks**
+
+- **A heat change no longer blocks the radio when the start blocks are
+  switched off.** Every message was sent three times, and one heat change
+  could take 29 s. It is now sent once if no start block is online.
+- **Pilots sent to a group are confirmed by its start blocks only.** Every other
+  device of the network answered too, which took radio time. Needs new firmware
+  on the devices; old and new ones work together.
+- **The 3.7″ start block draws every picture in full.** It used to draw only the
+  difference to the previous one, and the result was not clean. A picture takes
+  about three seconds now. Needs new firmware on the start block.
+
+**Devices and groups**
+
+- **Devices that were switched on before the host get their group back.**
+  So do devices that were switched on before their gateway was connected,
+  and devices that answer a search. Until now they stayed without a group
+  until *Re-sync group config*, which now also shows how many it has reached.
+- **A search could miss a device** when several answered at the same time. It
+  asks again now until no further device answers.
+- **A search no longer puts a device into the wrong group.** A device that
+  reported the number of a deleted group was added to the group that had
+  this number by then, or to a group of another network.
+- **Discover Devices in the RaceLink panel of RotorHazard looks at the
+  networks.** It put the devices of all networks into one group,
+  and messages to that group reached only one of the networks. It takes the
+  devices of the group's network now, creates one new group for every network,
+  saves the result, and says what has become of the devices. See
+  [Discover Devices in the panel](RaceLink_RH_Plugin/operator-setup.md#discover-devices-in-the-panel).
+- **A scene that was open while the groups changed** is no longer saved or
+  run with the old numbers. The editor asks you to check it first.
+- **Two group changes in a row for one device** can no longer arrive in the
+  wrong order.
+- **Get Status no longer loses its result when many devices are silent.**
+  With four or more of them on one gateway it could report `0 online`,
+  although others had answered. A device that is still in another group than
+  the host thinks is no longer shown as offline when you ask for its status
+  alone.
+- **A setting counts as set only when the device has confirmed it.** The
+  Device Options showed a new value as that of the device before it had
+  answered, and also when it never did.
+- **"Forget master MAC" works.** The host sent a number that no device knows.
+  The device confirmed it, so the page reported a success. It is released from
+  its gateway now, and the next one that finds it gives it its group back. The
+  page says whether the device has confirmed it. See
+  [Forget master MAC](RaceLink_WLED/master-pairing.md#manual-control-forget-master-mac).
+
+**Channels and gateways**
+
+- **The Heltec V4 gateway transmits at full strength.** Its amplifier was never
+  switched on, so devices heard this gateway only from nearby. Needs new
+  firmware on the gateway. The power at the antenna is the one that is set,
+  14 dBm. See [Gateway pin map](reference/hardware.md#gateway-pin-map).
 - **A channel change no longer reports nodes as failed that have moved.**
   Nodes restarted before their answer was on the air. The host now looks
   for them on the new channel and counts everyone who answers there. New
@@ -329,31 +274,58 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 - **Changing back to an earlier channel no longer leaves nodes behind.**
   The host skipped them because of an outdated stored value and reported
   success.
-- **A heat change no longer blocks the radio when the start blocks are
-  switched off.** Every message was sent three times, and one heat change
-  could take 29 s. It is now sent once if no start block is online.
-- **Firmware updates no longer fail because the node gives the host no
+- **A Channel Scan could move a device into another network,** and out of its
+  group, if it had just been switched on.
+- **A gateway that does not come back after a channel scan** is no longer taken
+  for present. The scan says so, and nothing is sent to its network until it is
+  back. The dialog did not show any error of a scan before.
+- **"Dwell per channel" of the channel scan had no effect.** Every channel
+  without an answer took 5 s, whatever was set.
+- **Renaming a network no longer sends its channel along**, so a new
+  name cannot change the frequency.
+- **A node that the host moved to another channel shows the new channel
+  number.** Its info page kept the old number beside the new frequency.
+- **The gateway wizard names the device** that gets new radio settings. It
+  counted every step as a device.
+
+**Firmware updates**
+
+- **Firmware and `cfg.json` can be uploaded together.** The device restarted
+  after the `cfg.json`, and the firmware always failed.
+- **A `cfg.json` goes only to the same type of board.** The file of another one
+  left a device without a radio. See
+  [Firmware updates](RaceLink_Host/firmware-updates.md#a-cfgjson-only-for-the-same-type-of-board).
+- **Updates no longer fail because the node gives the host no
   Wi-Fi address.** After 12 s the host uses an address of its own. This
   applies to hosts on Linux.
-- **A firmware update reaches the right node when several node Wi-Fis are
+- **An update reaches the right node when several node Wi-Fis are
   open.** They all have the same name, and the host often joined another
   node; the update then failed after 90 s. This applies to hosts on Linux
   and to nodes with a Wi-Fi password.
-- **Messages no longer get lost when two parts of the host send at the
-  same time.** The gateway refuses a message while it is sending, and the
-  host could write one into another. It now waits until the gateway is
-  free, also while the gateway sends its own sync.
-- **A node command that was not sent is reported as failed.** The Node
-  Config toolbar said "Sent" even when the gateway had refused it.
-- **Presets, colours and offsets that were not sent count as failed.**
-  The host ignored it when the gateway refused one, and showed the new
-  state anyway.
+- **A node reports its battery voltage right after its start,** not 0 V for the
+  first ten seconds. Needs new firmware on the node.
 
-### Changed
-- **Scenes with "Stop on first error" now also stop when the gateway did
-  not send a message.** This is the default setting. Until now such a
-  scene went on with a step missing. Switch the option off for scenes
-  that should always play through.
+**Documentation**
+
+- **The page about the [scene file](reference/scene-format.md)** named fields
+  that the host does not have. A scene written after it was stored without its
+  steps.
+- The [Web API](reference/web-api.md) and the
+  [page about the events](reference/sse-channels.md) are complete now.
+
+### Wire protocol
+The protocol version is 2.2 (`PROTO_VER_MINOR` 2). The number is not sent over
+the air and has no effect on compatibility.
+
+- **New packets** `OPC_SEAT_COLORS` (`0x0F`), `OPC_TRACK_FX` (`0x10`) and
+  `OPC_FADE` (`0x11`), and two new flags in the flags byte. Nodes with older
+  firmware ignore them, gateways with older firmware do not pass them on.
+- **A gateway reports messages it does not know.** Until now it dropped
+  them without a word.
+- **The brightness in `OPC_SYNC` has no effect any more.** The gateway
+  repeated it every 30 seconds, so a brightness sent to one group could dim
+  another one half a minute later.
+- **`OPC_STREAM` to a group is confirmed by start blocks only.**
 
 ## 2026-08-01 — Configure at flash time, and update without losing it
 
@@ -389,6 +361,63 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   channel added later is not offered for an older release, whose firmware
   would store it, fail to recognise it, and leave the node on a frequency
   nothing else uses.
+
+## 2026-08-01 — Ethernet networks
+
+Nodes on the LAN instead of on the radio, with the host as their gateway. It
+came with the host v0.1.8. See
+[Ethernet networks](RaceLink_Host/ethernet-networks.md).
+
+### Added
+- **`RaceLink_Ethernet` device firmware.** An Ethernet build of the
+  RaceLink_WLED usermod (`-D RACELINK_ETH`) for an ESP32-S3 + Wiznet
+  W5500 module: a self-contained W5500 SPI/UDP driver, non-blocking DHCP
+  with a static-IP fallback, an Ethernet web-UI panel (link / IP), and
+  the `RaceLink_Node_v5_s3_eth` build target (device type 13).
+- **Full opcode parity over Ethernet.** The host's `EthernetTransport`
+  now sends the complete M2N set — control, config / get-config, sync,
+  offset, indicate, set-group and streaming — in addition to discovery /
+  status / preset. The firmware's transport-agnostic dispatch handles
+  every opcode regardless of medium. The stdlib **mock node**
+  (`scripts/mock_ethernet_node.py`) answers the full set too, so the
+  host's loopback end-to-end tests cover every opcode without hardware.
+- **Host-driven autosync for Ethernet networks.** An Ethernet network
+  has no gateway to emit the periodic `OPC_SYNC` that keeps node
+  timebases aligned, so the host drives it — one timebase-only `OPC_SYNC`
+  broadcast per attached Ethernet network every **30 s** (configurable
+  via `rl_eth_autosync_interval_s`). RF networks are left to their
+  gateways; the loop is a no-op on RF-only deployments.
+- **Runtime-configurable W5500 SPI pins.** The Ethernet build's W5500
+  pins (SCLK / MOSI / MISO / CS / RST / INT) are now editable in WLED's
+  **Config → Usermod Settings → RaceLink** UI, exactly like the LoRa
+  radio pins on RF builds. The `-D RACELINK_ETH_*` build flags become
+  per-target defaults; a saved change reboots to re-init Ethernet on the
+  new pins. Pins are reserved through WLED's PinManager, so a conflict
+  with an LED-bus pin fails loudly at init.
+
+### Changed
+- **DHCP lease renewal is non-blocking.** The W5500 driver tracks the
+  lease (option 51) and rebinds at ~85 % of its lifetime via the existing
+  non-blocking state machine; a failed renewal keeps the current lease IP
+  instead of dropping to the static fallback (which is reserved for
+  initial-acquisition failure). The Ethernet link state is now read live
+  in the info panel instead of being polled every 500 ms.
+- **The WLED Ethernet info panel** shows the live link / IP and UDP port;
+  the redundant read-only W5500 pin-map row was dropped (the pins now live
+  in the usermod settings).
+
+### Fixed
+- **Ethernet link status showed "no link" alongside a valid DHCP IP.**
+  The link flag was read once right after reset, before auto-negotiation
+  finished. It now refreshes from the PHY register so the info line
+  reflects the real link state.
+
+### Wire protocol
+Unchanged. The Ethernet firmware reuses `racelink_proto.h` byte-for-byte,
+so there is no Ethernet-specific protocol version. On `RACELINK_ETH`
+builds the LoRa-only `OPC_RF_CONFIG` / `OPC_GET_RF_CONFIG` now reject with
+`ACK_BAD_TYPE` instead of persisting a meaningless PHY config and
+rebooting (the host's `EthernetTransport` never sends them).
 
 ## 2026-07-31 — Smaller, readable releases
 
@@ -478,69 +507,6 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   told operators outside EU868 to build firmware from source. The
   firmware accepts 863–928 MHz at runtime, which covers US915; what is
   fixed is the band the *hardware* was built for.
-
-## Unreleased — Ethernet networks: device firmware + full opcode parity (Draft)
-
-!!! warning "Draft — unreleased, on-device bring-up in progress"
-    The core flows — discovery, status, preset and group assignment — are
-    verified on a real W5500 node; broader on-device validation (full
-    control / config / sync / stream, the DHCP lease, broadcast RX, reset
-    timing) is ongoing. Fold this block into a dated release once that
-    bring-up is signed off. See
-    [Ethernet networks](RaceLink_Host/ethernet-networks.md).
-
-### Added
-- **`RaceLink_Ethernet` device firmware.** An Ethernet build of the
-  RaceLink_WLED usermod (`-D RACELINK_ETH`) for an ESP32-S3 + Wiznet
-  W5500 module: a self-contained W5500 SPI/UDP driver, non-blocking DHCP
-  with a static-IP fallback, an Ethernet web-UI panel (link / IP), and
-  the `RaceLink_Node_v5_s3_eth` build target (device type 13). The core
-  flows are verified on real W5500 hardware; broader on-device validation
-  is ongoing.
-- **Full opcode parity over Ethernet.** The host's `EthernetTransport`
-  now sends the complete M2N set — control, config / get-config, sync,
-  offset, indicate, set-group and streaming — in addition to discovery /
-  status / preset. The firmware's transport-agnostic dispatch handles
-  every opcode regardless of medium. The stdlib **mock node**
-  (`scripts/mock_ethernet_node.py`) answers the full set too, so the
-  host's loopback end-to-end tests cover every opcode without hardware.
-- **Host-driven autosync for Ethernet networks.** An Ethernet network
-  has no gateway to emit the periodic `OPC_SYNC` that keeps node
-  timebases aligned, so the host drives it — one timebase-only `OPC_SYNC`
-  broadcast per attached Ethernet network every **30 s** (configurable
-  via `rl_eth_autosync_interval_s`). RF networks are left to their
-  gateways; the loop is a no-op on RF-only deployments.
-- **Runtime-configurable W5500 SPI pins.** The Ethernet build's W5500
-  pins (SCLK / MOSI / MISO / CS / RST / INT) are now editable in WLED's
-  **Config → Usermod Settings → RaceLink** UI, exactly like the LoRa
-  radio pins on RF builds. The `-D RACELINK_ETH_*` build flags become
-  per-target defaults; a saved change reboots to re-init Ethernet on the
-  new pins. Pins are reserved through WLED's PinManager, so a conflict
-  with an LED-bus pin fails loudly at init.
-
-### Changed
-- **DHCP lease renewal is non-blocking.** The W5500 driver tracks the
-  lease (option 51) and rebinds at ~85 % of its lifetime via the existing
-  non-blocking state machine; a failed renewal keeps the current lease IP
-  instead of dropping to the static fallback (which is reserved for
-  initial-acquisition failure). The Ethernet link state is now read live
-  in the info panel instead of being polled every 500 ms.
-- **The WLED Ethernet info panel** shows the live link / IP and UDP port;
-  the redundant read-only W5500 pin-map row was dropped (the pins now live
-  in the usermod settings).
-
-### Fixed
-- **Ethernet link status showed "no link" alongside a valid DHCP IP.**
-  The link flag was read once right after reset, before auto-negotiation
-  finished. It now refreshes from the PHY register so the info line
-  reflects the real link state.
-
-### Wire protocol
-Unchanged. The Ethernet firmware reuses `racelink_proto.h` byte-for-byte,
-so there is no Ethernet-specific protocol version. On `RACELINK_ETH`
-builds the LoRa-only `OPC_RF_CONFIG` / `OPC_GET_RF_CONFIG` now reject with
-`ACK_BAD_TYPE` instead of persisting a meaningless PHY config and
-rebooting (the host's `EthernetTransport` never sends them).
 
 ## 2026-07-29 — Initial-flashing guide for the release binaries
 
@@ -1722,12 +1688,6 @@ persisted scenes load as-is and are rewritten on next save.
 ### Non-changes
 
 No code or wire-protocol changes.
-
----
-
-## Unreleased / in progress
-
-* (placeholder)
 
 ---
 

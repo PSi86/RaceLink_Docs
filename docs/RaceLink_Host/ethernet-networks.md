@@ -1,18 +1,11 @@
-# Ethernet networks (Draft)
+# Ethernet networks
 
-!!! warning "Draft — unreleased, hardware bring-up in progress"
-    Ethernet networks are an **experimental proof-of-concept**. The
-    host-side transport (carrying the **full opcode set**, not just
-    discovery/status/preset) and the **device firmware**
-    (`RaceLink_Ethernet`, an Ethernet variant of the RaceLink_WLED
-    usermod) are both implemented. The **core flows — discovery, status,
-    preset and group assignment — are verified on a real W5500 node**;
-    broader on-device validation (full control/config/sync/stream, the
-    DHCP lease, broadcast RX, reset timing) is ongoing, and the feature is
-    **not yet part of a released build**. Treat everything below as a
-    preview of the intended operator experience. Remove this banner and
-    fold the matching [changelog](../changelog.md) block into a dated
-    release once the on-device bring-up is signed off.
+!!! info "New, and tried on the bench with one node"
+    Available since the host v0.1.8 and the node firmware v0.1.7. On a real
+    W5500 node these work: an address by DHCP, discovery, groups, status,
+    colours and effects, reading and writing settings, armed effects with
+    SYNC, offsets and Global Fade. Not tried on hardware yet: several
+    Ethernet nodes together, and the renewal of a DHCP lease.
 
 RaceLink networks come in two **kinds**. The default kind is **RF**:
 a LoRa channel bound to a USB gateway (covered in the
@@ -41,8 +34,8 @@ Ethernet network, because those layers only ever cared about a device's
 The same RaceLink wire opcodes travel over both: an Ethernet device
 speaks the **full opcode set** — discovery/status/preset plus
 `OPC_CONTROL`, `OPC_CONFIG` / `OPC_GET_CONFIG`, `OPC_SYNC`, `OPC_OFFSET`,
-`OPC_INDICATE`, `OPC_SEAT_COLORS` / `OPC_TRACK_FX`, `OPC_SET_GROUP` and
-streaming — with the same `groupId` /
+`OPC_INDICATE`, `OPC_SEAT_COLORS` / `OPC_TRACK_FX`, `OPC_FADE`,
+`OPC_SET_GROUP` and streaming — with the same `groupId` /
 broadcast semantics and the same MAC-based addressing, just framed in UDP
 datagrams instead of LoRa packets. (The LoRa-only `OPC_RF_CONFIG` PHY
 tuning has no Ethernet meaning and is rejected.)
@@ -155,18 +148,14 @@ to discovery, telemetry on `OPC_STATUS`, applies `OPC_PRESET`, ACKs
 `OPC_SET_GROUP` / `OPC_CONFIG` / `OPC_STREAM` (sent to all, only with the
 `--dev-type` of a start block, 50 or 51), replies to
 `OPC_GET_CONFIG`, and accepts `OPC_CONTROL` / `OPC_SYNC` / `OPC_OFFSET` /
-`OPC_INDICATE` / `OPC_SEAT_COLORS` / `OPC_TRACK_FX`. Run several instances with different `--mac` /
+`OPC_INDICATE` / `OPC_SEAT_COLORS` / `OPC_TRACK_FX` / `OPC_FADE`. Run several instances with different `--mac` /
 `--node-port` to emulate a small fleet. The host's end-to-end tests
 drive every one of these over loopback UDP against this mock.
 
-## Current scope and limitations (PoC)
+## Current scope and limitations
 
-* **Hardware bring-up pending.** The `RaceLink_Ethernet` firmware is
-  implemented and compile-verified but has **not** yet been run on real
-  W5500 hardware — the DHCP lease, discovery → control → sync against a
-  live host, broadcast RX and reset timing still need an on-device pass.
 * **Full opcode parity (host + firmware + mock).** Control, config /
-  get-config, sync, offset, indicate, track effects, set-group and streaming travel over
+  get-config, sync, offset, indicate, track effects, fades, set-group and streaming travel over
   UDP in addition to discovery/status/preset: the firmware's
   `handlePacket` is transport-agnostic, the host's `EthernetTransport`
   sends the full set, and the stdlib mock node answers it (so the host's
@@ -186,7 +175,7 @@ drive every one of these over loopback UDP against this mock.
   Ethernet network every **30 s** (configurable via the
   `rl_eth_autosync_interval_s` option). RF networks are left to their
   gateways. A tighter cross-device guarantee for `arm_on_sync`
-  choreography (NTP / PTP) remains out of scope for the PoC.
+  choreography (NTP / PTP) is not planned at present.
 
 See the [Multi-Network operator guide](multi-network.md) for the RF
 side, and the [glossary](../glossary.md) for the **Network kind** and

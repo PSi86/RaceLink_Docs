@@ -309,8 +309,7 @@ reaching devices over UDP instead of LoRa. Devices speak the **full**
 RaceLink opcode set framed in UDP datagrams (not just discovery /
 status / preset). The device firmware (`RaceLink_Ethernet`, an Ethernet
 build of the RaceLink_WLED usermod for an ESP32-S3 + W5500) is
-implemented and its core flows are verified on a real W5500 node, with
-broader on-device validation ongoing — still a **draft proof-of-concept**.
+available since v0.1.8.
 See [`RaceLink_Host/ethernet-networks.md`](RaceLink_Host/ethernet-networks.md).
 
 ### Channel
