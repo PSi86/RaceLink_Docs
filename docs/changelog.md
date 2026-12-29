@@ -48,7 +48,8 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   firmware for long but were missing in the list, for example Theater Rainbow,
   Chase 2, Running Dual, Fairy and Rolling Balls. Devices with older firmware
   show Solid for the first three. Of all these only Scan Dual and Running Dual run
-  in step on several devices and carry the `*`, see
+  in step on several devices and carry the `*`. Twelve more need an LED matrix and
+  are not offered, see
   [the full list](reference/deterministic-effects.md#effects-added-to-the-list-with-wled-1610).
 - **RotorHazard shows when an event action has failed,** with the reason. See
   [When an action fails](RaceLink_RH_Plugin/operator-setup.md#when-an-action-fails).

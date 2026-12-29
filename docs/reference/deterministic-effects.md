@@ -205,7 +205,8 @@ the table above already and carry the `*` in the host.
 | 221 | Morse Code (new in 16.1.0) | no | counts its steps from the start of the effect |
 | 222 | Xmas Twinkle (new in 16.1.0) | no | random |
 
-The other twelve need a matrix. On a strip they show Solid:
+The other twelve need a matrix. On a strip they show Solid, so the host does not
+offer them. The device table still names one that runs on a node:
 
 | ID | Effect | `*` | Why not |
 |---:|---|:---:|---|
