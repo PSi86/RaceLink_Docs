@@ -14,6 +14,27 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 > in the maintainer-internal engineering ledger and never reaches
 > this file.
 
+## Unreleased — See what the host is doing
+
+### Changed
+- **The header says in words what is running, with a bar.** It names the
+  device that is being told or asked, says when one does not answer, and shows
+  the result at the end. The dialogs for re-syncing, group numbers, moving
+  groups and radio settings show the same. See
+  [the progress display](RaceLink_Host/webui-overview.md#what-the-host-is-doing-the-progress-display).
+- Tasks report what they wait for, see the
+  [task snapshot](reference/web-api.md#task-snapshot).
+
+### Fixed
+- **A setting counts as set only when the device has confirmed it.** The
+  Device Options showed a new value as that of the device before it had
+  answered, and also when it never did.
+- **Get Status no longer loses its result when many devices are silent.**
+  With four or more of them on one gateway it could report `0 online`,
+  although others had answered.
+- **The gateway wizard names the device** that gets new radio settings. It
+  counted every step as a device.
+
 ## Unreleased — Search for devices, then assign them
 
 ### Changed

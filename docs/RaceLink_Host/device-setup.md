@@ -129,7 +129,9 @@ Pick the destination group from **Move selected to group** and click
 **Move**. The confirmation shows the count and target for a sanity
 check — it sends a `SET_GROUP` packet per device and waits for each
 ACK. If a device is offline its ACK times out and that one
-reassignment is recorded as failed; the others continue. **Rename…**
+reassignment is recorded as failed; the others continue. The
+[header shows](webui-overview.md#what-the-host-is-doing-the-progress-display)
+which device is being told, and the result. **Rename…**
 relabels the selected device.
 
 > **Boundary rule.** A bulk move that would mix devices from different
@@ -215,7 +217,8 @@ Online devices ACK in ~300 ms; offline devices time out at ~4.7 s
 each unless you tick **Skip offline devices**. A skipped device gets its
 group at its next start; one whose group was changed while it was out of
 reach gets it when it answers the next status query. Leave it unchecked to
-push to every known device now.
+push to every known device now. The dialog shows which device is being told,
+and at the end how many have confirmed.
 
 ### Devices that won't auto-pair — Pair Assistant
 
@@ -269,9 +272,14 @@ applies immediately at runtime (FPS via `setTargetFps()`, ABL via
 snaps the live brightness. The `cfg.json` is written on the next
 main-loop iteration so the change survives a reboot.
 
-While the save is in flight (~500 ms) the row shows a small spinner;
-once the host's database catches up it resolves to `device: <value> ✓`.
-A genuine failure (ACK timeout, offline) surfaces a task-error toast.
+Until the device answers, usually within a second, the row shows how long
+the host still waits. It tries three times, 6 s each. Then the row shows one
+of these:
+
+* `device: <value> ✓` — the device has confirmed the value.
+* `not confirmed by the device` plus **Read device** — no answer came. The
+  device may still have received the value, only its answer got lost. **Read
+  device** asks it for the value that it has.
 
 ### Properties vs Methods
 

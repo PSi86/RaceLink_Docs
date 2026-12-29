@@ -187,6 +187,27 @@ inspection at any time).
 
 ---
 
+## What the host is doing — the progress display
+
+While the host talks to devices, the right end of the header says what it is
+doing, with a bar:
+
+* **A bar that fills** stands for a task with several steps, for example one
+  per device: `Re-sync group config: Gate 3`, `3 / 5`. Only finished steps
+  count, so the bar is not full while the last device is being asked.
+* **A bar that empties** stands for a wait, for example for the answers to
+  **Get Status**: `3 of 5 answered`. When it is empty, the wait is over. With
+  several networks, the header shows the one that takes longest.
+
+If a device does not answer, the text says so: `Gate 3, no answer yet,
+attempt 2 of 3`. Afterwards the header shows the result, such as `4
+confirmed, 1 did not answer`. Hover the text for the technical details.
+
+The dialogs show the same for the task that you have started in them. You can
+close a dialog while its task runs; the header goes on showing it.
+
+---
+
 ## How the UI stays live — the SSE refresh model
 
 The WebUI never polls. All data updates arrive over a single

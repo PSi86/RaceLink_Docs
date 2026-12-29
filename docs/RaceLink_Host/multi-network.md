@@ -270,6 +270,10 @@ The four phases:
    `last_known_rf_config` updated. Devices that don't are
    marked **stranded** — see Channel Scan below.
 
+The wizard and the Network Manager show each step: the device that gets
+the new settings, the restart of the gateway, for which it gets 4 s, and
+how many devices have been found on the new channel.
+
 A successful migration flips the bind state back to `bound`
 on the SSE channel; the wizard closes itself.
 

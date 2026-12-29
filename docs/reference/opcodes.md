@@ -732,11 +732,11 @@ one of:
 
 Save behaviour: the device's `OPC_CONFIG` ACK is the persistence
 confirmation. The host therefore does **not** fire a follow-up
-`OPC_GET_CONFIG` after Save — it just optimistically updates the
-live cache to the just-saved value so the divergence badge clears
-immediately. If the save's task fails (ACK timeout, device
-offline), the operator sees a task-error toast and can close +
-reopen the dialog to re-read the actual device state.
+`OPC_GET_CONFIG` after Save. The live value stays unknown until the
+save's task is done, and is set to the saved value only then. If the
+task fails (ACK timeout, device offline), the row says *not confirmed
+by the device* and offers **Read device**, which sends an
+`OPC_GET_CONFIG`.
 
 ### Reset to RaceLink defaults (`OPC_CONFIG 0x0F`)
 

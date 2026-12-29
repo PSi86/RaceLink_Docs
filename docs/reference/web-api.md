@@ -67,11 +67,13 @@ Returned by every route that starts a task-manager job (under the
   "rx_count_delta_total": 0,
   "last_error": null,          // string when state="error"
   "result": null,              // task return value when state="done"
-  "waits": [                   // discover and channel_scan, else empty
+  "waits": [                   // what the task waits for now, one entry per gateway
     {
       "gateway_id": "AA:BB:CC:DD:EE:FF",
-      "round": 2, "rounds": 3, // the question is repeated until no further device answers
+      "kind": "search",        // search | status | reply | restart, see below
+      "round": 2, "rounds": 3, // how often the question has been sent, at most
       "answered": 5,           // different devices so far
+      "expected": null,        // how many can answer, where that is known
       "window_s": 0.6,         // length of the current wait
       "remaining_s": 0.42,     // left of it when the snapshot was made
       "done": false
@@ -80,14 +82,29 @@ Returned by every route that starts a task-manager job (under the
 }
 ```
 
-A wait starts again with every answer. `window_s` and `remaining_s` are
-`null` while the question is being sent and when the search is done on that
-gateway. The search is over when the task's `state` says so, not when
-`remaining_s` is 0.
+`window_s` and `remaining_s` are `null` while the question is being sent and
+when nothing is left to wait for on that gateway. The task is over when its
+`state` says so, not when `remaining_s` is 0.
+
+| `kind` | What the host waits for |
+|---|---|
+| `search` | Devices that answer a search. The question is repeated until no further device answers. Every answer starts the wait again. |
+| `status` | Status of the known devices, `expected` of them. Every answer starts the wait again. In round 2 the missing ones are asked one by one. |
+| `reply` | The answer of one device to one message. A round is an attempt. |
+| `restart` | A fixed time in which a gateway or devices restart. |
+
+A task with steps has them in `meta`: `index` is the step that runs, counted
+from 1, `total` how many there are, and `addr` or `mac` the device it is
+about. `index` 0 means that no step has begun. `channel_scan` counts from 0.
+A task can end before the last step, when the remaining ones are not needed.
+The step `verification` of a channel change has `wanted` and `found`: how many
+devices the host looks for, and how many the rounds so far have found.
 
 Task `name` values currently emitted by the API:
-`discover`, `status`, `bulk_set_group`, `force_groups`,
-`special_config`, `presets_download`, `fwupdate`.
+`discover`, `status`, `bulk_set_group`, `force_groups`, `transfer_groups`,
+`special_config`, `presets_download`, `fwupdate`, `channel_scan`,
+`rf_migration`, `migrate_groups_to_network`, `clear_master_persist`,
+`onboarding_case_b`, `onboarding_case_c`.
 
 ### Gateway readiness snapshot
 
