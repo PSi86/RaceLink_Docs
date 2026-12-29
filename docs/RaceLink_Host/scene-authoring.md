@@ -136,6 +136,8 @@ Paper (device types 50 and 51) — are addressed the same way.
 
 ### Global Fade { #global-fade }
 
+![Global Fade action — level 30 %, duration 2000 ms, target "All except these groups", and the note that the other groups stay at 30 % when the scene is over](../assets/screenshots/scene_action_fade.png)
+
 Dims whole groups together and brings them back, without touching their
 colours or effects.
 
