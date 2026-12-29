@@ -61,8 +61,9 @@ A practical rule of thumb:
 * **Gateway firmware.** Built locally with PlatformIO; release flow
   is currently undocumented in the source.
 * **WLED firmware.** `.github/workflows/release.yml` in
-  `RaceLink_WLED`. Resolves the latest official WLED release unless
-  a `wled_ref` override is supplied; bakes `version.json` into the
+  `RaceLink_WLED`. Builds on the WLED release named in
+  `wled_source.json` unless a `wled_ref` override is supplied, with the
+  patches named there; bakes `version.json` into the
   build artefacts. See [`RaceLink_WLED/README.md`](RaceLink_WLED/README.md)
   §"GitHub release workflow".
 * **RH plugin.** `.github/workflows/offline-release.yaml` in

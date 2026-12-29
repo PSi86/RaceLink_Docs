@@ -32,6 +32,11 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 - **A snapshot of the configuration contains the scenes.** Loading one brings
   them back. A snapshot from before has none; the present scenes stay then, and
   the page says so.
+- **The node firmware is built on WLED 16.1.0.** Effect numbers and settings
+  stay as they are; Meteor shows one meteor as before. WLED's own info page now
+  calls the battery voltage *invalid* when it is above the configured maximum,
+  4.2 V by default. RaceLink reads the voltage all the same. See
+  [Battery-powered nodes](RaceLink_WLED/operator-setup.md#battery-powered-nodes).
 - **The Pair Assistant asks for the network** if several gateways are
   attached, and refuses what would leave devices behind or put two networks on
   one channel. Devices need not be switched off and on for it any more. See
@@ -53,6 +58,11 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   devices of the group's network now, creates one new group for every network,
   saves the result, and says what has become of the devices. See
   [Discover Devices in the panel](RaceLink_RH_Plugin/operator-setup.md#discover-devices-in-the-panel).
+- **The 3.7″ start block draws every picture in full.** It used to draw only the
+  difference to the previous one, and the result was not clean. A picture takes
+  about three seconds now. Needs new firmware on the start block.
+- **A node reports its battery voltage right after its start,** not 0 V for the
+  first ten seconds. Needs new firmware on the node.
 - **The Heltec V4 gateway transmits at full strength.** Its amplifier was never
   switched on, so devices heard this gateway only from nearby. Needs new
   firmware on the gateway. The power at the antenna is the one that is set,

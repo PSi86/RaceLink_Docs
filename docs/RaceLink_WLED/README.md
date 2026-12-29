@@ -216,7 +216,8 @@ That workflow:
 
 - uses this repository as the canonical source for the RaceLink usermod and release version
 - checks out the official `wled/WLED` repository into a temporary build directory
-- defaults to the latest published WLED release unless a specific `wled_ref` is entered in the workflow UI
+- checks out the WLED release named in `wled_source.json`, unless a specific `wled_ref` is entered in the workflow UI
+- applies the patches named there, at present one: it lets the battery usermod export its readings
 - stages the local RaceLink usermod into the checked-out WLED tree
 - stages each shipping `platformio_override.ini` profile and builds only the `[env:...]` targets defined in that profile
 - publishes the resulting firmware artifacts plus a checksum manifest into a GitHub release
@@ -235,7 +236,7 @@ Release versioning follows the same pattern used by `RaceLink_Host` and `RaceLin
 1. Open GitHub Actions and run `.github/workflows/release.yml`.
 2. Set `target_branch` to the branch you want to release from.
 3. Optionally set `version`.
-4. Optionally set `wled_ref`. If it is left empty, the workflow resolves the latest published WLED release automatically.
+4. Optionally set `wled_ref`. If it is left empty, the workflow uses the release named in `wled_source.json`.
 5. The workflow builds the shipping RaceLink profiles, uploads the firmware binaries plus a checksum manifest, commits the release metadata, creates the release tag, and publishes the GitHub release.
 
 ### Local development vs release builds
