@@ -541,7 +541,7 @@ For the install / release flow, see
   may queue.
 * **No cross-host scene replication.** Each host owns its own
   scenes. If you have multiple RotorHazard installations, copy the
-  `~/.racelink/scenes.json` manually.
+  `~/.racelink/rl_scenes.json` manually.
 
 ---
 

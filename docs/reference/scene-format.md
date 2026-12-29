@@ -1,11 +1,9 @@
 # Scene File Format
 
-On-disk reference for `~/.racelink/rl_scenes.json`. Distilled from the
-scene-authoring guide ([`../RaceLink_Host/scene-authoring.md`](../RaceLink_Host/scene-authoring.md)),
-the developer guide
-([`../RaceLink_Host/developer-guide.md`](../RaceLink_Host/developer-guide.md))
-and the source-repo Scene-Manager design (`plans/scene-manager-feature.md`,
-not part of this consolidation).
+What a scene looks like in `~/.racelink/rl_scenes.json` and in the
+[Web API](web-api.md#scenes). Both use the same scene object. How to build a
+scene in the browser is in
+[Scene authoring](../RaceLink_Host/scene-authoring.md).
 
 > **Source of truth.** The validator in
 > `racelink/services/scenes_service.py` is the canonical authority on
@@ -19,63 +17,78 @@ not part of this consolidation).
 C:\Users\<username>\.racelink\rl_scenes.json   (Windows)
 ```
 
-The host loads `rl_scenes.json` on startup and writes it back on every
-scene save / delete. Hand-editing the file is supported but
-discouraged; the WebUI editor performs validation that the file
-loader does not (the loader is permissive of legacy shapes via the
-migration shim).
+The host reads the file once after its start and writes it with every change
+to a scene. Do not edit it by hand while the host runs, the next change
+overwrites it.
+
+> **A mistake empties the scene.** If one action of a scene is not valid, the
+> host loads the scene without any action, logs `dropping malformed actions`,
+> and the next change to any scene writes that to the file. The Web API
+> refuses such a scene with 400 instead.
 
 ## Top-level shape
 
 ```json
 {
-  "version": 1,
-  "scenes": [
-    { ... scene 1 ... },
-    { ... scene 2 ... }
-  ]
+  "schema_version": 1,
+  "next_id": 14,
+  "scenes": []
 }
 ```
 
-* `version` (int) — schema version. Currently `1`. Bump on
-  breaking schema changes.
-* `scenes` (list of objects) — see below.
+* `schema_version` (int): currently `1`. Bump on breaking changes.
+* `next_id` (int): the `id` of the next new scene. Numbers of deleted scenes
+  are not used again.
+* `scenes` (list of objects): see below.
 
 ## Scene object
 
 ```json
 {
+  "id": 13,
   "key": "intro_effects",
   "label": "Intro Effects",
+  "created": "2026-05-21T14:12:06Z",
+  "updated": "2026-06-08T19:22:36Z",
+  "actions": [],
   "stop_on_error": true,
-  "actions": [ ... ]
+  "network_scope": { "mode": "auto" }
 }
 ```
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `key` | string | yes | Stable identifier, used in URLs. Auto-generated from `label` on create; rename does not change `key`. |
+| `id` | int | set by the host | Never used twice. |
+| `key` | string | set by the host | Stable identifier, used in URLs. Made from `label` on create, or from a `key` in the request; rename does not change it. |
 | `label` | string | yes | Free-form display text. |
+| `created`, `updated` | string | set by the host | UTC. |
+| `actions` | list | yes | Up to 20 actions. An empty list is valid, the scene does nothing then. |
 | `stop_on_error` | bool | optional, default `true` | When `true` the scene runner aborts at the first failed action and marks the rest "skipped". When `false`, every action runs regardless of earlier failures. |
-| `actions` | list | yes | Up to 20 actions. Empty list is valid (scene is a no-op). |
+| `network_scope` | object | optional, default `{"mode": "auto"}` | Which networks a broadcast reaches. `{"mode": "explicit", "network_ids": ["<id>", ...]}` names them, see [Scene broadcast scope](../RaceLink_Host/multi-network.md#scene-broadcast-scope). |
 
 ## Action object — common fields
 
-Every action has at minimum:
-
 ```json
 {
-  "kind": "wled_preset",
-  "target": { ... },
-  ...kind-specific vars...
+  "kind": "rl_preset",
+  "target": { "kind": "groups", "value": [3] },
+  "params": { "presetId": 4, "brightness": 128 },
+  "flags_override": { "arm_on_sync": true }
 }
 ```
 
-| Field | Type | Required | Notes |
+| Field | Type | Kinds | Notes |
 |---|---|---|---|
-| `kind` | string | yes | One of: `wled_preset`, `rl_preset`, `rl_effect`, `startblock`, `fade`, `sync`, `delay`, `offset_group`. |
-| `target` | object | depends on kind | See "Target discriminator" below. |
-| `flags_override` | object | optional | Sparse override of the canonical flags byte; see "flags_override semantics" below. |
+| `kind` | string | all | One of: `wled_preset`, `rl_preset`, `rl_effect`, `startblock`, `fade`, `sync`, `delay`, `offset_group`. |
+| `target` | object | all except `sync` and `delay`; required | See [Target discriminator](#target-discriminator). |
+| `params` | object | the effects, `startblock`, `fade` | What the kind needs, see below. |
+| `flags_override` | object | `wled_preset`, `rl_preset`, `rl_effect`; optional | See [`flags_override` semantics](#flags_override-semantics). |
+| `duration_ms` | int | `delay` only | On the action itself, not in `params`. |
+| `offset`, `actions` | object, list | `offset_group` only | |
+
+A field that does not belong to `sync`, `delay`, `fade` or `offset_group` is
+an error. For the effects, `params` is not checked when the scene is saved: a
+preset that does not exist fails when the scene runs.
 
 ## Action kinds
 
@@ -87,30 +100,40 @@ Every action has at minimum:
 
 ### `wled_preset` — apply a WLED preset
 
-Sends `OPC_PRESET` carrying a 4-byte body with the preset slot
-number. Cap-gated to `WLED`.
+Sends `OPC_PRESET` with the number of a preset that is stored on the device.
 
 ```json
-{ "kind": "wled_preset", "target": { ... }, "preset_id": 42, "brightness": 200 }
+{
+  "kind": "wled_preset",
+  "target": { "kind": "groups", "value": [4] },
+  "params": { "presetId": 11, "brightness": 200 }
+}
 ```
 
-| Field | Type | Range | Notes |
+| Field in `params` | Type | Range | Notes |
 |---|---|---|---|
-| `preset_id` | int | 0–255 | The numeric WLED preset slot |
-| `brightness` | int | 0–255 | 0 = use stored brightness |
+| `presetId` | int | 0–255 | The numeric WLED preset slot |
+| `brightness` | int | 0–255 | 0 or absent switches the LEDs off |
 
 ### `rl_preset` — apply a RaceLink preset
 
-Sends `OPC_CONTROL` with the materialised effect parameters from a
-named host-side RL preset.
+Sends `OPC_CONTROL` with the effect parameters of a preset that the host has
+stored.
 
 ```json
-{ "kind": "rl_preset", "target": { ... }, "preset_key": "RL:fast_rainbow" }
+{
+  "kind": "rl_preset",
+  "target": { "kind": "broadcast" },
+  "params": { "presetId": "breathe_blue", "brightness": 90 }
+}
 ```
 
-| Field | Type | Notes |
+| Field in `params` | Type | Notes |
 |---|---|---|
-| `preset_key` | string | Stable preset key. RL presets use `RL:<slug>`; numeric WLED presets accessed by slot use `WLED:<int>`. |
+| `presetId` | int or string | The `id` of the preset, also as a string, which is what the editor saves (`"4"`), or its `key`. `RL:` in front of the key is allowed. See [`GET /api/rl-presets`](web-api.md#get-apirl-presets). |
+| `brightness` | int, 0–255 | Optional. Replaces the brightness of the preset. 0 switches the LEDs off. |
+
+The flags of the preset apply unless `flags_override` says otherwise.
 
 ### `rl_effect` — direct effect parameters
 
@@ -121,34 +144,37 @@ testing an unsaved combination).
 ```json
 {
   "kind": "rl_effect",
-  "target": { ... },
-  "mode": 35,
-  "speed": 128,
-  "intensity": 200,
-  "brightness": 220,
-  "palette": 6,
-  "colors": ["FF0000", "FFAA00", "00FF00"],
-  "custom1": 32, "custom2": 0, "custom3": 0,
-  "check1": false, "check2": false, "check3": false
+  "target": { "kind": "groups", "value": [1, 3] },
+  "params": {
+    "mode": 35, "speed": 128, "intensity": 200,
+    "custom1": 32, "custom2": 0, "custom3": 0,
+    "check1": false, "check2": false, "check3": false,
+    "palette": 6,
+    "color1": [255, 0, 0], "color2": [255, 170, 0], "color3": [0, 255, 0],
+    "brightness": 220
+  }
 }
 ```
 
-The full parameter list and bit-mask encoding are documented in
+The encoding is documented in
 [`../reference/wire-protocol.md`](wire-protocol.md) §"`OPC_CONTROL`".
-Fields that are absent are omitted from the wire body — the
-receiver retains its current value for those fields.
+Fields that are absent are not sent, and the receiver keeps its current value
+for them. `brightness` is the exception: without it the LEDs go off.
 
-### `startblock` — starting-block program
+### `startblock` — pilots on the start blocks
 
-Cap-gated to `STARTBLOCK`. Sends a starting-block program payload
+Sends name and channel of the pilots in the current heat to the start blocks,
 via `OPC_STREAM`.
 
 ```json
-{ "kind": "startblock", "target": { ... }, "program": "...", ... }
+{
+  "kind": "startblock",
+  "target": { "kind": "groups", "value": [2] },
+  "params": { "fn_key": "startblock_control" }
+}
 ```
 
-The program-payload shape is application-specific; refer to the
-host's `services/startblock_service.py` for the current layout.
+`startblock_control` is the only function there is.
 
 ### `fade` — global fade
 
@@ -170,8 +196,8 @@ brightness, or brings them back.
 
 The target is `broadcast`, `groups` or `except`. `except` exists only for
 this kind and takes a list like `groups`. Both lists need at least one
-group. A single device is not possible. A scene with an "all except" that
-spares every group is refused.
+group. A single device is not possible. The Web API refuses a scene with an
+"all except" that spares every group.
 
 > **Older hosts.** A host version without this step does not know the kind.
 > It empties a scene that contains one, and writes that to the file. Before
@@ -195,12 +221,10 @@ Has no target — `OPC_SYNC` is broadcast.
 Pause the scene runner for the specified duration. No wire traffic.
 
 ```json
-{ "kind": "delay", "ms": 2000 }
+{ "kind": "delay", "duration_ms": 2000 }
 ```
 
-| Field | Type | Range | Notes |
-|---|---|---|---|
-| `ms` | int | ≥ 0 | Wait in milliseconds. |
+`duration_ms` is 0–60000.
 
 ### `offset_group` — container with per-group offsets
 
@@ -212,17 +236,22 @@ offset, producing wave / cascade effects.
   "kind": "offset_group",
   "target": { "kind": "broadcast" },
   "offset": { "mode": "linear", "base_ms": 0, "step_ms": 200 },
-  "children": [
-    { "kind": "rl_preset", "preset_key": "RL:breathe_blue", ... }
+  "actions": [
+    {
+      "kind": "rl_preset",
+      "target": { "kind": "broadcast" },
+      "params": { "presetId": "breathe_blue" },
+      "flags_override": { "arm_on_sync": true }
+    }
   ]
 }
 ```
 
 | Field | Type | Notes |
 |---|---|---|
-| `target` | object | Unified target (see [Target discriminator](#target-discriminator)). Container scope only allows `broadcast` or `groups` — `device` is invalid because the offset formula is per-group. |
-| `offset` | object | `{mode, ...}`. See "Offset modes" below. |
-| `children` | list of actions | Up to 16 children. Children inherit the parent's offset semantics; their `flags_override.offset_mode` is decided by the parent's `mode` (see *flags_override semantics* below). |
+| `target` | object | `broadcast`, or `groups` with up to 64 of them. `device` is invalid because the offset formula is per-group. |
+| `offset` | object | See "Offset modes" below. |
+| `actions` | list of actions | Up to 16 children of the kinds `rl_preset`, `wled_preset` and `rl_effect`. The groups of a child must be among those of the container. Whether they carry `offset_mode` is decided by the `mode` of the container. |
 
 > **Legacy shape.** Pre-2026-05 scenes used a standalone
 > `groups` field (`"all"` or `[<int>, ...]`). The loader migrates
@@ -235,13 +264,13 @@ offset, producing wave / cascade effects.
 | `mode` | Extra fields | Per-device offset formula |
 |---|---|---|
 | `none` | — | 0 (cleared). Children play immediately with no offset shift. |
-| `explicit` | `{group_id: offset_ms}` per participating group | Explicit per-group offset value. |
+| `explicit` | `values`: `[{"id": <group>, "offset_ms": <int>}, ...]`, one entry for each group of the container | The value of the group. Needs a `groups` target. |
 | `linear` | `base_ms`, `step_ms` | `base + groupId × step` |
 | `vshape` | `base_ms`, `step_ms`, `center` | `base + abs(groupId − center) × step` |
 | `modulo` | `base_ms`, `step_ms`, `cycle` | `base + (groupId mod cycle) × step` |
 
-`base_ms` and `step_ms` are signed 16-bit; `cycle` is 1..255;
-`center` is 0..254.
+`base_ms` and `step_ms` are signed 16-bit; `offset_ms` is 0..65535; `cycle`
+is 1..255; `center` is 0..254.
 
 ## Target discriminator
 
@@ -337,19 +366,19 @@ following keys are recognised:
 
 ## Validation invariants
 
-The `SceneService.create_or_update` validator enforces:
+A scene is refused if:
 
-1. `key` is unique within the file.
-2. `label` is non-empty.
-3. `actions` length ≤ 20.
-4. Each action's `kind` is one of the recognised values.
-5. Cap-gated actions only target capability-matching devices /
-   groups (the editor's dropdowns enforce this; legacy scenes with
-   non-matching targets log a warning at load time).
-6. `offset_group` children list length ≤ 16.
-7. `delay.ms ≥ 0`.
-8. Numeric fields in `rl_effect` (mode, speed, brightness, …)
-   are in their byte ranges (0–255 each).
+1. `label` is empty.
+2. it has more than 20 actions, or an `offset_group` more than 16 children.
+3. a `kind`, a target or an `offset.mode` is not one of those above.
+4. a group id is outside 0..254, or twice in one list.
+5. an action carries a field that its kind does not have, see
+   [common fields](#action-object-common-fields).
+6. `duration_ms` or `level` is outside its range.
+7. `network_scope` is `explicit` and an action addresses devices outside these
+   networks.
+
+Two scenes with the same `label` are allowed; the second gets another `key`.
 
 ## Migration shims
 
@@ -376,27 +405,32 @@ on no warnings firing across a full release cycle.
 
 ```json
 {
-  "version": 1,
+  "schema_version": 1,
+  "next_id": 1,
   "scenes": [
     {
+      "id": 0,
       "key": "race_start_cascade",
       "label": "Race Start Cascade",
+      "created": "2026-05-21T14:12:06Z",
+      "updated": "2026-05-21T14:12:06Z",
       "stop_on_error": true,
+      "network_scope": { "mode": "auto" },
       "actions": [
         {
           "kind": "offset_group",
           "target": { "kind": "broadcast" },
           "offset": { "mode": "linear", "base_ms": 0, "step_ms": 200 },
-          "children": [
+          "actions": [
             {
               "kind": "rl_preset",
               "target": { "kind": "broadcast" },
-              "preset_key": "RL:breathe_green",
+              "params": { "presetId": "breathe_green" },
               "flags_override": { "arm_on_sync": true }
             }
           ]
         },
-        { "kind": "delay", "ms": 1000 },
+        { "kind": "delay", "duration_ms": 1000 },
         { "kind": "sync" }
       ]
     }

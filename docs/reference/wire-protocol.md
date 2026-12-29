@@ -109,7 +109,7 @@ The ASCII-only constants are below; on USB they appear after the
 | `OPC_SEAT_COLORS` | `0x0F` | M2N | RESP_NONE | variable (6..21 B) | The seats' colours, sent before a race. Broadcast. |
 | `OPC_TRACK_FX` | `0x10` | M2N | RESP_NONE | `P_TrackFx` (7 B) | Soft overlay in a seat's colour on a range of groups. Broadcast. |
 | `OPC_FADE` | `0x11` | M2N | RESP_NONE | variable (5..22 B) | Dims whole groups to a share of their own brightness, and back. Broadcast. |
-| `OPC_ACK` | `0x7E` | both | — | `ack body` (4 B) | Used as a reply only |
+| `OPC_ACK` | `0x7E` | both | — | [`P_Ack`](#p_ack-acknowledgement-opc_ack-3-b-fixed) (3 B) | Used as a reply only |
 
 `BODY_MAX` is 22 bytes; `OPC_CONTROL` is the first opcode that
 pushes that bound (its largest body is 21 B). The receiver
@@ -501,6 +501,23 @@ Reply: **none** (`RESP_NONE`). Wire shape is identical for broadcast
 (`recv3 = FFFFFF`, e.g. fleet-wide IDENTIFY pulse) and unicast (a
 Host pinging one specific device); the firmware does not distinguish.
 
+### `P_Ack` — acknowledgement (`OPC_ACK`, 3 B fixed) { #p_ack-acknowledgement-opc_ack-3-b-fixed }
+
+```
+echo_opcode7  (1) uint8  — the opcode it answers, without the direction bit
+status        (1) uint8  — see below
+seq           (1) uint8  — always 0
+```
+
+| `status` | Name | Used by the node for |
+|---:|---|---|
+| 0 | `ACK_OK` | done |
+| 1 | `ACK_BAD_TYPE` | an Ethernet node was sent or asked for radio settings |
+| 2 | `ACK_BAD_LEN` | radio settings outside the limits |
+| 3 | `ACK_UNAUTHORIZED` | not used |
+| 4 | `ACK_BUSY` | not used |
+| 5 | `ACK_ERROR` | the radio settings could not be stored |
+
 ### `P_RfConfig` — runtime RF settings (12 B fixed)
 
 Carried by three different opcodes/commands depending on which radio
@@ -572,11 +589,11 @@ reason_byte (1) | P_RfConfig (12)
 |---:|---|---|
 | `0x00` | `RF_CHANGE_OK` | Apply succeeded; body carries the now-active config |
 | `0x01` | `RF_CHANGE_REJECTED_RANGE` | One of the fields was out of legal range |
-| `0x02` | `RF_CHANGE_REJECTED_NVS` | NVS write failed; gateway stays on the previous config |
-| `0x03` | `RF_CHANGE_REJECTED_CRC` | Persisted-record CRC mismatch on read-back |
+| `0x02` | `RF_CHANGE_REJECTED_CRC` | Persisted-record CRC mismatch on read-back |
+| `0x03` | `RF_CHANGE_NVS_FAIL` | NVS write failed; gateway stays on the previous config |
 | `0xFF` | unknown | Forward-compat fallback |
 
-On `RF_CHANGE_REJECTED_*` the body carries the **still-active**
+On every `reason` except `RF_CHANGE_OK` the body carries the **still-active**
 config — the host can use that to render "we tried X, gateway
 stayed on Y".
 

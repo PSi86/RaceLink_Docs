@@ -355,7 +355,7 @@ $HOME/.racelink/rl_standalone_config.json
 
 !!! note "Upgrading from an older install"
     Earlier versions used unprefixed names (`standalone_config.json`,
-    `scenes.json`, and a `presets/` folder). On first start the host
+    `rl_scenes.json`, and a `presets/` folder). On first start the host
     renames them to the `rl_`-prefixed scheme automatically — no manual
     migration needed.
 

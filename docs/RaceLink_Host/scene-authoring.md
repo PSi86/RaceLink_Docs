@@ -10,7 +10,7 @@ and scope on multi-network setups.
 > author the effects they fire during a race.
 
 The reusable effect library a scene draws on lives in [RL
-Presets](rl-presets.md). For the on-disk shape of `scenes.json` see
+Presets](rl-presets.md). For the on-disk shape of `rl_scenes.json` see
 [scene-format.md](../reference/scene-format.md); for the on-screen map
 of the WebUI see the [WebUI Overview](webui-overview.md).
 
@@ -476,5 +476,5 @@ updates](firmware-updates.md) and [Multi-Network](multi-network.md).
   scope at the wire level.
 * [Opcodes](../reference/opcodes.md) — `OPC_CONTROL` / `OPC_OFFSET` /
   `OPC_SYNC`.
-* [Scene file format](../reference/scene-format.md) — `scenes.json` on
+* [Scene file format](../reference/scene-format.md) — `rl_scenes.json` on
   disk.

@@ -1221,7 +1221,7 @@ Ask a gateway for the radio settings it runs on.
 ```jsonc
 {
   "ok": true,
-  "reason": 0, "reason_name": "...",
+  "reason": 0, "reason_name": "ok",
   "rf_config": {
     "freq_hz": 867700000,
     "bw_khz_x10": 1250,      // 125.0 kHz
@@ -1705,6 +1705,7 @@ Create a scene.
   "actions":       [ /* per scene-format.md */ ],
   "key":           "race-start",     // optional; auto-generated if omitted
   "stop_on_error": true,             // optional; default true
+  "network_scope": { "mode": "auto" }, // optional; default auto
   "group_names":   { "5": "Pit Wall" } // optional, see below
 }
 ```
@@ -1724,7 +1725,7 @@ label, invalid actions); 409 (`groups_changed`).
 Update a scene. All body fields optional.
 
 **Request body**: `{ "label": "...", "actions": [...], "stop_on_error": true,
-"group_names": {...} }`.
+"network_scope": {...}, "group_names": {...} }`.
 
 **Response 200**: `{ "ok": true, "scene": <scene> }`. Emits SSE
 `SCENES` refresh. **Errors**: 400; 404; 409 (`groups_changed`).

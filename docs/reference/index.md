@@ -30,7 +30,7 @@ backs the narrative docs.
   OTA-lock, release-name) and the five firmware-side options to
   ship `same-subnet=false`.
 * [**Scene file format**](scene-format.md) — on-disk shape of
-  `scenes.json` (action kinds, params, flags-overrides).
+  `rl_scenes.json` (action kinds, params, flags-overrides).
 * [**Web API**](web-api.md) — REST endpoints exposed by the host
   (consumed by the WebUI; sometimes by external scripts).
 * [**SSE channels & state scopes**](sse-channels.md) — the
