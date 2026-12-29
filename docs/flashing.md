@@ -149,11 +149,19 @@ Repeating both in thirty filenames is what made them unreadable.
     A gateway can always be corrected over USB. A node has no serial
     command interface: its frequency arrives over LoRa, from a gateway
     that has to be on the node's current frequency to talk to it at all.
-    Flash a node on the EU default for a US setup and no gateway of yours
-    can reach it.
+    Flash a node on the EU default for a US setup and your gateway does
+    not hear it on the channel of your network.
 
-    You can put such a node back without flashing it again, but only at
-    the node itself. Open its Wi-Fi access point with
+    You can put such a node back without flashing it again. Over the
+    air, the gateway goes to the node's channel for a moment: a
+    [Channel Scan](RaceLink_Host/multi-network.md#channel-scan-stranded-device-recovery)
+    finds the node, and the
+    [Pair Assistant](RaceLink_Host/multi-network.md#setup-change-assistant),
+    case **B**, moves it to your channel. The gateway transmits on the
+    node's channel to do so, which has to be permitted where you are. In
+    the example above that channel is outside the US band.
+
+    The other way is at the node itself. Open its Wi-Fi access point with
     [three short presses](RaceLink_WLED/operator-setup.md#physical-button-bootuser-button),
     go to WLED's usermod settings and choose *region* and *channel* under
     **RL_RF**. The node restarts on the new channel. This needs
