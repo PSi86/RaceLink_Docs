@@ -289,7 +289,8 @@ multi-minute firmware roll-out.
 | Lock | Module | Protects |
 |---|---|---|
 | `state_repository.lock` (RLock) | `racelink/state/repository.py` | Device + group repository mutations and iterations. Reentrant so a save-path that walks the device list can be called from another locked path without deadlocking. **Critical rule: never held across RF I/O — see "Locking Rule" section below.** |
-| `_tx_lock` (Lock) + `_tx_done_cv` (Condition) | `transport/gateway_serial.py` | Concurrency fix. Serializes USB writes so concurrent senders cannot interleave bytes mid-frame; the Condition's predicate (`_tx_in_flight`) is the lost-wakeup-safe replacement for the previous `Event.wait` + `Event.clear` pair. |
+| `_send_lock` (Lock) | `transport/gateway_serial.py` | One message at a time: held by `_send_m2n` from before the write until the outcome is there. Never taken by the RX reader. |
+| `_tx_lock` (Lock) + `_tx_outcome_cv` (Condition) | `transport/gateway_serial.py` | Guards the USB write, the outcome slot (`_pending_send_outcome`) and the mirrored gateway state. The Condition releases it while a sender waits, so that the RX reader can fill the slot. |
 | `_pending_config_lock` (Lock) | `controller.py` | Concurrency fix. Pairs `stash_pending_config` (TX path) with `take_pending_config` (RX path) atomically. Distinct from `state_repository.lock` so a slow ConfigService callback can't delay TX-side stashes. |
 | `_pending_expect_lock` (Lock) | `controller.py` | Concurrency fix. Pairs `set_pending_expect` (TX path) with `read_pending_expect` + `clear_pending_expect_if` (RX path) — the `_if` variant is compare-and-clear semantics so a stale RX matcher cannot wipe a freshly-stamped TX expectation. |
 | `_clients_lock` (gevent Semaphore by default, threading.Lock fallback) | `web/sse.py` | Concurrency fix. Snapshot-then-fan-out for `broadcast` so a slow client queue doesn't starve other broadcasters or new SSE registrations. |
@@ -304,8 +305,8 @@ to `threading.Lock` automatically. The fallback chain is in
 
 | Operation | Atomic with respect to | Notes |
 |---|---|---|
-| `_send_m2n` USB write | Concurrent senders | full body of `_send_m2n` runs under `_tx_lock`. Listener fan-out (`_emit_tx`) happens *outside* the lock so a slow TX listener cannot stall subsequent senders. |
-| Gateway TX-DONE acknowledgement | The matching `_tx_in_flight = True` flip | the RX reader's `_tx_lock` acquisition guarantees it observes the flag set by the TX thread that wrote the matching frame. |
+| `_send_m2n`: write and outcome | Concurrent senders | both run under `_send_lock`. Listener fan-out (`_emit_tx`) happens *outside* the lock so a slow TX listener cannot stall subsequent senders. |
+| Gateway TX-DONE acknowledgement | The matching outcome slot | the slot is registered under `_tx_lock` before the write, so the RX reader always finds the slot of the message that was written. |
 | `_pending_config` stash + pop | Cross-thread mutations of the dict |  |
 | `_pending_expect` set + clear | Cross-thread restamps + matches | compare-and-clear via `clear_pending_expect_if`. |
 | Device-repo iteration in the cache update + send_stream paths | Concurrent appends / removals | `with state_repository.lock:` wraps the iteration; the inner work (or the snapshot built inside) is what runs lock-free. |
@@ -615,7 +616,7 @@ The threaded fan-out avoids splitting `_send_m2n` into separate
 dispatch/await primitives — the existing `_tx_outcome_cv` /
 `_pending_send_outcome` discipline that guards the RX-reader
 thread is preserved. Two workers on different transports each
-hold their own `_tx_lock` and never serialize on each other.
+hold their own `_send_lock` and never serialize on each other.
 Sub-second LoRa airtime is the dominant wall-clock cost; the
 ~10 µs Thread.start() overhead per worker is negligible.
 

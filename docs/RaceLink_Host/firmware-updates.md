@@ -54,7 +54,8 @@ Per device, the host:
    the connect to the device's predicted AP-BSSID (ESP32 default
    `STA_MAC + 1`) so it can't grab a previously-flashed node still in
    the scan cache.
-3. Verifies the node's MAC via `/json/info`.
+3. Verifies the node's MAC via `/json/info`, and again before every
+   firmware upload attempt.
 4. (Optional) compares the `cfg.json` with the settings of the node, see
    [below](#a-cfgjson-only-for-the-same-type-of-board), and uploads
    `presets.json`.

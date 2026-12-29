@@ -130,6 +130,7 @@ ACKs are awaited only from the **online** startblock devices that cover a
 slot, so a plain WLED node in the same group, an offline member, or a
 device that doesn't cover the slot never burns the retry budget (a single
 offline member used to stretch a ~1 s update into ~30 s of dead retries).
+If none of them is online, each slot is sent once, without retries.
 Both startblock node boards — the v3 startblock and the Heltec Wireless
 Paper (device types 50 and 51) — are addressed the same way.
 
@@ -338,12 +339,13 @@ Each scene carries a **Stop on first error** checkbox in its header,
 default checked:
 
 * **Checked (default)**: the runner aborts the moment any action fails.
-  Remaining actions are marked **skipped** (greyed pips) and the status
-  line reads e.g. *"aborted at action #3 (tx_rejected: txPending).
-  Remaining actions skipped — uncheck 'Stop on error' to play
-  through."* A half-failed sequence usually leaves the network in a
-  state that doesn't match operator intent, so further sends waste
-  air-time.
+  Remaining actions are marked **skipped** (greyed pips), and a message
+  says how many actions failed. An action also fails (`send_failed`) if
+  the gateway did not send its message, for example because it refused
+  it; the reason is in the host's log. If the action goes to several
+  networks, every gateway has to send it. A half-failed sequence usually
+  leaves the network in a state that doesn't match operator intent, so
+  further sends waste air-time.
 * **Unchecked**: every action runs regardless of earlier failures.
   Useful when each action is independent (e.g. a snapshot dump).
 

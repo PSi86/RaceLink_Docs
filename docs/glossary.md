@@ -414,8 +414,8 @@ LoRa opcodes (`0x0D` / `0x0E`, M2N) that push a new
 `P_RfConfig` to a node or read its current settings back. Used
 by the Stage-3 RF migration engine. Broadcast-forbidden (would
 brick every reachable node); unicast-only. Receiver validates,
-persists to NVS, ACKs, then reboots ~50 ms later onto the new
-settings. See
+persists to NVS, ACKs, then reboots onto the new settings once
+the ACK is sent. See
 [`reference/wire-protocol.md`](reference/wire-protocol.md) §`P_RfConfig`.
 
 ### `P_RfConfig`
@@ -596,13 +596,14 @@ mutations and iterations. **Never hold across RF I/O** — that
 deadlocks the gateway reader thread. See `RaceLink_Host/architecture.md` §
 "Locking Rule".
 
-### `_tx_lock` / `_tx_outcome_cv`
+### `_send_lock` / `_tx_lock` / `_tx_outcome_cv`
 
-Pair of primitives (`Lock` + `Condition`) inside
-`gateway_serial.py` that serialises USB writes and pairs each
-`_send_m2n` call with its outcome event. The `Condition`'s
-`_tx_in_flight` predicate is the lost-wakeup-safe replacement for
-the older `Event` pattern.
+Primitives inside `gateway_serial.py`. `_send_lock` (`Lock`) lets one
+`_send_m2n` call at a time through, from the write to its outcome
+event. `_tx_lock` (`Lock`) guards the USB write, the outcome slot and
+the mirrored gateway state; `_tx_outcome_cv` is the `Condition` on it
+that a sender waits on. The `Condition` releases `_tx_lock` while
+waiting, so `_tx_lock` alone does not keep other senders out.
 
 ### Pending request registry
 

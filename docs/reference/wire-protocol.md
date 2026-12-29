@@ -98,13 +98,13 @@ The ASCII-only constants are below; on USB they appear after the
 | `OPC_PRESET` | `0x04` | M2N | none | `P_Preset` (4 B) | Apply a numeric WLED preset |
 | `OPC_CONFIG` | `0x05` | M2N | `OPC_ACK` | `P_Config` (5 B) | Configuration change (option + data) |
 | `OPC_SYNC` | `0x06` | M2N | RESP_NONE | `P_Sync` (4 B) | Fire armed effects at `ts24` |
-| `OPC_STREAM` | `0x07` | M2N | `OPC_ACK` | up to 128 B logical | Gateway fragments + reassembles. As a broadcast it is acknowledged by start blocks only |
-| `OPC_CONTROL` | `0x08` | M2N | none | variable (3..21 B) | Direct effect parameters |
+| `OPC_STREAM` | `0x07` | M2N | `OPC_ACK` | up to 128 B logical | Gateway fragments + reassembles. A node ACKs once, after the last fragment. As a broadcast it is acknowledged by start blocks only |
+| `OPC_CONTROL` | `0x08` | M2N | RESP_NONE | variable (3..21 B) | Direct effect parameters |
 | `OPC_OFFSET` | `0x09` | M2N | RESP_NONE | variable (2..7 B) | Configure offset for ARM_ON_SYNC / OFFSET_MODE |
 | `OPC_GET_CONFIG` | `0x0A` | M2N | same opcode N→M | `P_GetConfig` (1 B) → `P_Config` (5 B) | Read-back of an `OPC_CONFIG`-style property |
 | `OPC_HEADLESS` | `0x0B` | M2N | RESP_NONE | `P_Headless` (2 B) | Headless-Mode catalog trigger; receivers expand via the shared catalog in `racelink_headless.h`. Broadcast-shaped. (Renamed 2026-05-17 — see §"Naming history" appendix.) |
 | `OPC_INDICATE` | `0x0C` | M2N | RESP_NONE | `P_Indicate` (2 B) | Short-lived status-indicator overlay; receivers expand via the shared catalog in `racelink_indicators.h`. Broadcast or unicast. |
-| `OPC_RF_CONFIG` | `0x0D` | M2N | `OPC_ACK` | `P_RfConfig` (12 B) | Push new LoRa RF settings to a node. Unicast-only — broadcast is firmware-forbidden (would brick every reachable node). Node validates, persists to NVS, ACKs, then reboots ~50 ms later onto the new settings. |
+| `OPC_RF_CONFIG` | `0x0D` | M2N | `OPC_ACK` | `P_RfConfig` (12 B) | Push new LoRa RF settings to a node. Unicast-only — broadcast is firmware-forbidden (would brick every reachable node). Node validates, persists to NVS, ACKs, then reboots onto the new settings once the ACK is sent. |
 | `OPC_GET_RF_CONFIG` | `0x0E` | M2N | same opcode N→M | `[reserved (1)]` → `P_RfConfig` (12 B) | Read-back of a node's current NVS RF settings. The reserved byte MUST be `0`; non-zero is a structurally invalid request (no reply, mirrors the `OPC_GET_CONFIG` unknown-option path). |
 | `OPC_SEAT_COLORS` | `0x0F` | M2N | RESP_NONE | variable (6..21 B) | The seats' colours, sent before a race. Broadcast. |
 | `OPC_TRACK_FX` | `0x10` | M2N | RESP_NONE | `P_TrackFx` (7 B) | Soft overlay in a seat's colour on a range of groups. Broadcast. |
@@ -508,9 +508,11 @@ gets re-configured:
 
 * **`OPC_RF_CONFIG`** — LoRa, host → node. The node validates the
   body, persists to NVS, ACKs (`ACK_OK` or `ACK_BAD_*`), then
-  reboots ~50 ms later onto the new settings. The reboot drops
-  the link by design — the operator-facing outcome is the ACK,
-  not a post-reboot heartbeat. Applying a new RF config also moves
+  reboots onto the new settings once the ACK is sent, after 1 s at
+  the latest. The reboot drops the link by design. Firmware up to
+  0.1.14 reboots after 50 ms, before its ACK is on the air, so a
+  missing ACK does not mean that the node has stayed: the host asks
+  for it on the new channel. Applying a new RF config also moves
   the node to a different radio network, so before rebooting the
   node **disables master persistence**: it comes back up open to
   pairing and re-binds to whichever gateway owns the destination
@@ -829,9 +831,12 @@ Guarantees:
   (`TX_REJECTED` with reason).
 * **Bounded latency.** Capped at `SEND_OUTCOME_TIMEOUT_S = 2.0` s,
   typically <500 ms with a healthy gateway under SF7.
-* **One in flight at a time.** The host's `_tx_lock` /
-  `_tx_outcome_cv` pair enforces 1-in-flight; pipelining isn't
-  supported.
+* **One in flight at a time.** The host's `_send_lock` is held from
+  before the write until the outcome is there; pipelining isn't
+  supported. The host also waits while the gateway reports `TX`. That
+  covers the gateway's own auto-sync, and the later packets of an
+  `OPC_STREAM`: `EV_TX_DONE` arrives after every packet, the state
+  changes only after the last one.
 
 This collapses the pre-Batch-B body-length-scaled TX barrier
 (`TX_BARRIER_FLOOR_S` etc.) into a single 2 s deadlock guard — the
@@ -864,11 +869,12 @@ Used at:
   keep deferred until a workload actually needs it. The
   per-rejection NACK already prevents silent drops.
 * **Host-driven auto-sync.** Today's gateway emits a periodic
-  auto-sync TX every 30 s when idle; if it fires while a host
-  send is staged, the host sees an unexpected `EV_TX_REJECTED`.
-  Migrating auto-sync to host-scheduled would close that small
-  race. Currently mitigated by the host sending a refused message
-  up to three times, 60 ms apart. It does not repeat an `OPC_SYNC`: the
+  auto-sync TX every 30 s when idle. The host waits for its end as
+  soon as it sees the state `TX`; if the host's message is written in
+  the few milliseconds before that, it is refused with
+  `EV_TX_REJECTED`. Migrating auto-sync to host-scheduled would close
+  that small race. Until then the host sends a refused message up to
+  three times, 60 ms apart. It does not repeat an `OPC_SYNC`: the
   gateway keeps a refused one and sends it itself. The protocol-level race that
   blocked an earlier migration attempt — interval autosync
   materialising armed effects ahead of the scene's deliberate

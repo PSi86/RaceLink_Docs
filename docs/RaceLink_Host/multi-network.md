@@ -257,10 +257,13 @@ The four phases:
    because without one they accept no settings. If a known
    device does not answer, the host
    [stops here and asks you](#devices-that-do-not-answer).
+   Devices that are on the new settings already are skipped. One that
+   answers on the present channel is not, even if the stored value
+   says so.
 2. **Phase 1 — Device push.** For each remaining device the
    host sends `OPC_RF_CONFIG(target)` via the current
    (old-config) gateway. Each device validates, persists to
-   NVS, ACKs, then reboots ~50 ms later onto the new settings.
+   NVS, ACKs, then reboots onto the new settings.
    They become invisible to the current gateway — expected.
 3. **Phase 2 — Gateway switch.** After every device push
    completes (or the operator overrides on a partial), the
@@ -269,8 +272,9 @@ The four phases:
    The host's reconnect machinery re-opens the USB device
    automatically.
 4. **Phase 3 — Verification.** Post-reboot discovery on the
-   new channel. Devices that respond have their
-   `last_known_rf_config` updated. Devices that don't are
+   new channel, up to three times while a device is missing.
+   Devices that respond count as moved, even if their ACK got
+   lost, and have their `last_known_rf_config` updated. Devices that don't are
    marked **stranded** — see Channel Scan below.
 
 The wizard and the Network Manager show each step: the device that gets

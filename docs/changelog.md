@@ -302,6 +302,43 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   new table disagree about channels 3 to 5. API clients that select one
   of these channels by number get the new frequency.
 
+## Unreleased — Channel changes, start blocks and node Wi-Fi
+
+### Fixed
+- **A channel change no longer reports nodes as failed that have moved.**
+  Nodes restarted before their answer was on the air. The host now looks
+  for them on the new channel and counts everyone who answers there. New
+  node firmware also sends its answer before it restarts. Either part
+  works alone.
+- **Changing back to an earlier channel no longer leaves nodes behind.**
+  The host skipped them because of an outdated stored value and reported
+  success.
+- **A heat change no longer blocks the radio when the start blocks are
+  switched off.** Every message was sent three times, and one heat change
+  could take 29 s. It is now sent once if no start block is online.
+- **Firmware updates no longer fail because the node gives the host no
+  Wi-Fi address.** After 12 s the host uses an address of its own. This
+  applies to hosts on Linux.
+- **A firmware update reaches the right node when several node Wi-Fis are
+  open.** They all have the same name, and the host often joined another
+  node; the update then failed after 90 s. This applies to hosts on Linux
+  and to nodes with a Wi-Fi password.
+- **Messages no longer get lost when two parts of the host send at the
+  same time.** The gateway refuses a message while it is sending, and the
+  host could write one into another. It now waits until the gateway is
+  free, also while the gateway sends its own sync.
+- **A node command that was not sent is reported as failed.** The Node
+  Config toolbar said "Sent" even when the gateway had refused it.
+- **Presets, colours and offsets that were not sent count as failed.**
+  The host ignored it when the gateway refused one, and showed the new
+  state anyway.
+
+### Changed
+- **Scenes with "Stop on first error" now also stop when the gateway did
+  not send a message.** This is the default setting. Until now such a
+  scene went on with a step missing. Switch the option off for scenes
+  that should always play through.
+
 ## 2026-08-01 — Configure at flash time, and update without losing it
 
 ### Added

@@ -436,8 +436,8 @@ Send `OPC_CONTROL` to a group or to a list of devices.
 ```jsonc
 {
   "ok": true,
-  "changed": 1                  // # of frames the transport accepted (0
-                                //   when the gateway is offline)
+  "changed": 1                  // # of messages the gateway has sent (0
+                                //   when it is offline or refused them)
 }
 ```
 
@@ -643,6 +643,13 @@ Broadcast (`mac == "FFFFFF"`) is rejected (else 400).
   "data0": 0, "data1": 0, "data2": 0, "data3": 0
 }
 ```
+
+The gateway has sent the message. Whether the device received it is not
+checked; no ACK is awaited here.
+
+**Errors**: 502 with `{"ok": false, "error": "..."}` when the message
+was not sent: the gateway refused it or did not confirm it, or no
+gateway is attached for the device.
 
 Option `0x02` (*Forget master MAC*) takes several confirmed messages, so it
 runs as the task `forget_master`, and the answer is
