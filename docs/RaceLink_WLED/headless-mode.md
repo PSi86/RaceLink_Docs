@@ -7,12 +7,10 @@ fleet-wide brightness — so a session can run without a Gateway+Host
 pair. Useful for trade-show demos, field testing, and emergency
 fallback when the dongle or laptop is unavailable.
 
-> **A real Gateway always wins.** Headless Mode is a low-priority
-> fallback. Any time a real Gateway is on the channel — whether
-> answering the promotion probe or showing up later via an autosync
-> `OPC_SYNC` — the headless node steps down and resumes normal slave
-> behaviour. There is no scenario where a Headless Master continues
-> to fight a real Gateway for the fleet.
+> **A real Gateway always wins.** Headless Mode is a fallback. As soon as
+> the headless node hears any message from another master, usually the
+> `OPC_SYNC` a Gateway sends every 30 seconds, it steps down and is a
+> normal node again.
 
 For the wire-level packet that carries the headless catalog row, see
 [`../reference/wire-protocol.md` §`P_Headless`](../reference/wire-protocol.md#p_headless-headless-mode-catalog-trigger-opc_headless-2-b-fixed).
@@ -23,28 +21,28 @@ The glossary entry for Headless Mode is in
 
 1. On the node you want to use as the master, **five-click** the
    boot/user button (5 short presses within 500 ms of each other).
-2. The node sends an `IDENTIFY_REPLY` broadcast as a probe. If any
-   master (a Gateway or another Headless Master) answers within ~1.5
-   seconds with an `OPC_SET_GROUP` or any other M2N traffic, the
-   promotion is refused: the node plays `IND_PROBE_REJECTED`
-   (vivid-orange STROBE for 5 s), then resumes normal slave
-   operation. **No two masters can ever run simultaneously by
-   accident.**
-3. If no answer arrives, the node enters Headless Master mode: it
-   plays `IND_HEADLESS_ENTER` (ice-cyan STROBE for 5 s), starts a
-   30-second `OPC_SYNC` autosync keepalive on the channel, and is
-   ready to assign groups + broadcast scenes. The master also
-   **self-assigns Group 1** on entry — see
+2. The node checks whether it has heard its own master, the Gateway that
+   gave it its group, within the last **60 seconds**. If so, it refuses:
+   it plays `IND_PROBE_REJECTED` (red-orange STROBE for 3 s) and stays a
+   normal node. To go on, switch the Gateway off and wait a minute, or
+   restart the node.
+3. Otherwise it becomes the Headless Master **at once**. It announces
+   itself with one `IDENTIFY_REPLY`, plays `IND_HEADLESS_ENTER` (ice-cyan
+   STROBE for 5 s), sends an `OPC_SYNC` every 30 seconds from then on,
+   and is ready to assign groups and broadcast scenes. It takes
+   **Group 1** for itself, see
    [§"Group-id layout"](#group-id-layout) below.
+4. If a master the node did not know is on the channel, it hears the
+   announcement and claims the node with `OPC_SET_GROUP`. The node then
+   steps down a moment after its promotion.
 
-The persisted flag `headlessPersistedActive` in `cfg.json` is set on
-entry, so a power-cycle re-runs the probe at boot — the device tries
-to re-claim the role unless a real Gateway has come back online in the
-meantime. If a persisted slave registry exists (see
-[§"Persistence"](#persistence) below), the resumed master also pushes a
-**proactive SET_GROUP sweep** to every known slave so devices that did
-not reboot alongside the master regain their pairing without having to
-re-emit `IDENTIFY_REPLY` themselves.
+The node remembers its role. After a power-cycle it starts like any
+other node: it announces itself one second after the start and once more
+three seconds later. If a master answers, the node stays a normal node.
+If nobody does, it takes the role back. With a stored slave registry (see
+[§"Persistence"](#persistence) below) it then sends an `OPC_SET_GROUP` to
+every known slave, so nodes that did not restart together with the master
+belong to it again.
 
 ## Group-id layout
 
@@ -53,7 +51,7 @@ Headless Mode uses the following Group-id contract:
 | Group | Meaning |
 |---:|---|
 | **0** | Unconfigured pool — never assigned by the master. A slave with `groupId = 0` is "unpaired" and a candidate for assignment. |
-| **1** | The Headless Master itself. Set on `enterHeadlessMode()`, cleared back to 0 on `exitHeadlessMode()`. |
+| **1** | The Headless Master itself. The node takes it on promotion and goes back to 0 when it steps down. |
 | **2 .. 254** | Assigned to slaves, in counter order. |
 | 255 | Reserved as the broadcast pseudo-group on the wire (never assigned). |
 
@@ -83,10 +81,9 @@ two-case decision:
   id; the master simply now knows where to find it for a future
   proactive re-bind.
 
-Either way the slave plays `IND_PAIR_CONFIRMED` (bright-teal STROBE
-for 5 s) on receipt of a `OPC_SET_GROUP`. Identical behaviour to
-pairing with a real Gateway — the slave has no idea its master is
-"headless".
+A slave that receives an `OPC_SET_GROUP` plays `IND_PAIR_CONFIRMED`
+(bright-teal STROBE for 2 s), exactly as with a real Gateway. The slave
+does not know that its master is "headless".
 
 The master flashes its own `IND_PAIRING_TX` (green-cyan STROBE,
 1.5 s) each time it actually sends a `OPC_SET_GROUP` packet —
@@ -112,7 +109,7 @@ receiver-side from the catalog row's `base + groupId * step` formula
 | 1 | `SCENE_SOLID_RED` | Solid red |
 | 2 | `SCENE_SOLID_GREEN` | Solid green |
 | 3 | `SCENE_ALL_OFF` | Brightness = 0 (everything dark) |
-| 4 | `SCENE_RESTORE_BOOT_COLOR` | Each device returns to its own boot-time random R/G/B pick |
+| 4 | `SCENE_RESTORE_BOOT_COLOR` | Each device returns to its own [boot colour](operator-setup.md#persistent-boot-colour) |
 
 The catalog is wire-stable and lives in `racelink_headless.h`;
 extending it requires firmware update on every node, since unknown
@@ -129,39 +126,30 @@ fade — the LoRa channel stays uncongested.
 
 ## Stepping down
 
-Three independent paths exit Headless Mode:
+Three events end Headless Mode:
 
-1. **Manual 5-click.** Press the button five times again. The node
-   plays `IND_HEADLESS_EXIT` (amber STROBE for 5 s) and clears
-   `headlessPersistedActive` so the next reboot will not re-claim the
-   role.
-2. **A real Gateway claims the device.** When the headless node
-   receives `OPC_SET_GROUP` from a non-self sender, it steps down
-   and accepts the new pairing — same code path as a normal slave
-   accepting a new master.
-3. **Runtime master detected via autosync.** When the headless node
-   receives **any** M2N packet from a non-self sender (most commonly
-   the 30-second `OPC_SYNC` autosync from a Gateway that came back
-   up after the headless promotion), it steps down. In the rare
-   case where the Gateway didn't respond to the boot-time probe but
-   is alive, this is the safety net that ensures the fleet
-   re-converges within at most ~30 seconds.
+1. **Another 5-click** on the master.
+2. **Another master claims the node** with `OPC_SET_GROUP`. The node steps
+   down and takes the group it was given.
+3. **Any other message from another master**, most often the 30-second
+   `OPC_SYNC` of a Gateway that was switched on later. The node steps down
+   within about 30 seconds.
 
-In all three cases the indicator `IND_HEADLESS_EXIT` (amber STROBE)
-plays for 5 s, then the strip restores its pre-indicator visual —
-typically the last scene the headless master was running, which is
-the same visual the slaves are still showing.
+The node plays `IND_HEADLESS_EXIT` (amber STROBE for 5 s) and then shows
+the last scene again, the same one its slaves are still showing.
 
-**Manual exit resets the pairing context.** `exitHeadlessMode()`
-clears `Headless Group Counter` back to 0, drops `current.groupId`
-back to 0 (the unconfigured pool), and **wipes the persistent slave
-registry**. The next promotion therefore starts from a clean slate
-with the first new slave assigned to Group 2. This write is
-synchronous (no debounce) so a battery pull immediately after the
-5-click cannot leave a stale registry on flash. Runtime-override
-paths (2) and (3) leave the registry intact — they are involuntary
-demotions where the operator may want the data preserved for a later
-manual re-promotion.
+**Stepping down ends the pairing, whatever the reason.** The group counter
+goes back to 0, the slave registry is emptied, and the node does not take
+the role again at the next start. In the cases 1 and 3 its own group is 0
+afterwards. This is written to flash right away, so pulling the battery
+directly afterwards changes nothing. The next promotion starts from
+scratch, with Group 2 for the first slave.
+
+**The slaves keep listening to the old master.** With the
+[MAC filter](master-pairing.md) on, which is the default, a node accepts
+only the master that gave it its group, until it restarts. After a session
+with a Headless Master, power-cycle the slaves before you use them with
+the Gateway.
 
 ## Persistence
 
@@ -171,7 +159,7 @@ The headless state survives reboots via five fields in
 | Field | Meaning |
 |---|---|
 | `Headless Active` | `true` if this device should re-claim the role at boot |
-| `Headless Group Counter` | Next free group id to assign (so a power-cycle does not collide with already-paired slaves). Counter range 2..254; reset to 0 by `exitHeadlessMode()`. |
+| `Headless Group Counter` | Next free group id to assign (so a power-cycle does not collide with already-paired slaves). Counter range 2..254; back to 0 when the node steps down. |
 | `Headless Current Scene` | Last scene id broadcast (so the master can re-emit it on auto-resume) |
 | `Headless Broadcast Bri` | Last brightness broadcast on long-press release |
 | `Headless Slaves` | JSON array, up to 40 entries `{a: "AABBCC", g: 2..254}` — the master's record of which 3-byte address is on which group. Drives the proactive re-bind sweep on auto-resume and the recycle-by-MAC path in [§"Pairing slaves to a Headless Master"](#pairing-slaves-to-a-headless-master). |
@@ -192,8 +180,8 @@ wear-leveling headroom. `Headless Active`, `OPC_CONFIG` writes and
 where "save now" is the correct UX).
 
 **Proactive re-bind on resume.** If `Headless Active = true` and
-`Headless Slaves` is non-empty at boot, the master — after a clean
-probe — sweeps the registry and sends one `OPC_SET_GROUP` per known
+`Headless Slaves` is non-empty at boot, the node takes the role back once
+no master has claimed it, then sweeps the registry and sends one `OPC_SET_GROUP` per known
 slave with **500 ms spacing**. The interval was tuned to leave enough
 channel-free time between consecutive master TXs for the addressed
 slave to run CAD + send its `OPC_ACK` back without colliding with
@@ -228,14 +216,12 @@ first.
 own `strip.timebase` could drift away from the value the slaves
 adopt via `handleSync()`, producing visible phase drift on offset
 scenes (e.g. SCENE_OFFSET_BREATHE) even though slaves stayed
-synchronised with each other. The fix keeps the master phase-locked
-to its own broadcast clock continuously.
+synchronised with each other.
 
-## Probe collision (two devices simultaneously)
+## Two Headless Masters
 
-If two persisted-headless devices boot at the same time, both schedule
-their probe with random jitter (500–2000 ms). Whichever one finishes
-its probe first promotes, then answers the other one's probe with
-`OPC_SET_GROUP` — so the second device demotes to a normal slave of
-the first. The race is decided by jitter, never produces two masters,
-and both devices end up in a consistent state.
+Promote only one node. If a second one is promoted anyway, or if two nodes
+with the stored role start together, they do not stay masters side by side:
+a Headless Master that hears another master steps down. When both send at
+nearly the same moment, both can step down. In that case five-click one of
+them again and power-cycle the slaves.

@@ -396,9 +396,9 @@ multi-tap.
 | Single short press | When idle: step through a colour cycle (Solid mode): red → green → blue → random → random → … See [§"Click colour cycle"](#click-colour-cycle) for details. When Headless Master: advance to the next scene in the catalog and broadcast it to the fleet. | yes when idle; no when Headless Master |
 | Press-and-hold | Brightness fades up and down (ping-pong: bounces off the min and max levels) for as long as the button is held; the starting direction flips on each new hold. **S-curve**: speed slows near 0 and 255 so the operator can comfortably dial in min/max. When Headless Master: the final brightness is broadcast to the fleet exactly once on release (no per-tick TX during the fade). | yes when idle; no when Headless Master |
 | Two short presses | Reserved (no action) — intentional accidental-press safety gap between single-click and the AP / Headless gestures. | n/a |
-| Three short presses (within 500 ms of each other) | Open the Wi-Fi access point (`4.3.2.1`) | no — always works |
+| Three short presses (within 500 ms of each other) | Open the Wi-Fi access point (`4.3.2.1`), violet STROBE. Three more presses close it again, warm-amber STROBE. | no — always works |
 | Four short presses | Reserved (no action) — typo guard so a slipped 4-click between AP and Headless does not accidentally trigger AP. | n/a |
-| Five short presses | Toggle [Headless Mode](#headless-mode). When idle: run the IDENTIFY_REPLY probe and promote on success (ice-cyan STROBE indicator) or refuse on conflict (red-orange STROBE indicator). When already Headless Master: step down (amber STROBE indicator). | no — always works |
+| Five short presses | Toggle [Headless Mode](#headless-mode). When idle: become the Headless Master (ice-cyan STROBE), or refuse (red-orange STROBE) if the node has heard its master within the last 60 seconds. When already Headless Master: step down (amber STROBE). | yes when idle; no when Headless Master |
 | Six or more short presses | Reserved (no action) — typo guard so an overshoot 6-click does not accidentally re-open the AP. | n/a |
 
 ### Click colour cycle
@@ -445,7 +445,9 @@ they only fire if the node has not received any packet from the
 paired master MAC for at least **60 seconds**. This prevents the
 button from interfering with a live race; once the gateway falls
 silent (operator turns it off, node leaves radio range, etc.),
-the gestures re-arm automatically.
+the gestures re-arm automatically. A press that is held back is answered
+with a one-second orange STROBE. The same 60 seconds decide whether a
+five-click is refused.
 
 **Triple-tap hotspot recovery.** The triple-press gesture deliberately
 ignores the quiet gate — it is the always-available fallback for
@@ -502,9 +504,9 @@ therefore safe to use in offset mode) see
 
 ## Indicators
 
-The WLED node uses short STROBE overlays (5 s, 1.5 s for
-pairing-TX) to signal status events — pair confirmation, probe
-rejection, headless enter/exit, operator-initiated locate. Every
+The WLED node uses STROBE overlays of one to five seconds to signal
+status events: pairing, headless mode on, off or refused, access point
+opened or closed, a button press that is held back, and *Locate*. Every
 catalog row, the rendering model (frame-buffer overlay via
 `handleOverlayDraw()`), and preemption rules live in
 [`indicators.md`](indicators.md). The wire-level packet is in
@@ -529,13 +531,12 @@ gate, see the
 
 ## Headless Mode
 
-A five-click on the boot/user button promotes the device to
-Headless Master after a 1.5 s `IDENTIFY_REPLY` probe — letting a
-session run without a Gateway+Host pair. A real Gateway always
-wins (any M2N traffic from a non-self sender forces step-down).
-The full workflow (activation, pairing slaves, scene catalog,
-brightness, stepping down, persistence + proactive re-bind, probe
-collision) lives in [`headless-mode.md`](headless-mode.md).
+A five-click on the boot/user button makes the node the Headless Master,
+so a session can run without a Gateway+Host pair. The node refuses if it
+has heard its own master within the last 60 seconds. A real Gateway always
+wins: the Headless Master steps down as soon as it hears another master.
+The full workflow (activation, pairing slaves, scene catalog, brightness,
+stepping down, persistence) lives in [`headless-mode.md`](headless-mode.md).
 
 ## Common problems
 

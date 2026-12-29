@@ -147,11 +147,11 @@ the same as any unpaired idle node). See
 ### Indicator
 
 A short-lived, animated visual overlay on the WLED node's main
-segment that signals a status event (pair confirmation, probe
-rejection, headless enter/exit, operator-initiated locate). Lives
+segment that signals a status event (pairing, headless mode on, off or
+refused, access point, a held-back button press, *Locate*). Lives
 in a wire-stable catalog in `racelink_indicators.h`. Triggered
 either locally (e.g. `OPC_SET_GROUP` arrives → `IND_PAIR_CONFIRMED`
-for 5 s) or remotely via the `OPC_INDICATE` wire packet; a
+for 2 s) or remotely via the `OPC_INDICATE` wire packet; a
 `durationSec == 0` payload cancels an active indicator. The full
 catalog, rendering model, and preemption rules live in
 [`RaceLink_WLED/indicators.md`](RaceLink_WLED/indicators.md); the
@@ -182,9 +182,8 @@ their ids.
 An operating mode in which a single WLED node temporarily acts as the
 master for the rest of the fleet — assigning groups, broadcasting
 scenes and brightness — so a session can run without a Gateway+Host
-pair. Activated by a five-click on the node's boot button after a
-1.5-second `IDENTIFY_REPLY` probe verifies no real master is on the
-channel. The master self-assigns **Group 1** (slaves get Group 2..254;
+pair. Activated by a five-click on the node's boot button, unless the node
+has heard its own master within the last 60 seconds. The master self-assigns **Group 1** (slaves get Group 2..254;
 Group 0 = unconfigured pool, 255 = broadcast pseudo-group). A real
 Gateway **always wins** — any M2N traffic from a non-self sender
 causes immediate step-down. The full operator workflow (activation,
