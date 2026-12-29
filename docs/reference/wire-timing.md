@@ -104,14 +104,14 @@ shifts the mean by more than ~3 ms.
 
 A node answers 50 to 300 ms after a question. From the question on until its
 answer is out, its radio is in standby and hears nothing. When it finds the
-channel busy, it tries again 100 to 200 ms later.
+channel busy, it tries again 100 to 200 ms later, now and then twice.
 
 `_send_m2n` therefore waits after a broadcast `OPC_STATUS` or `OPC_DEVICES`:
 
 | Situation | The next message goes out |
 |---|---|
-| Nobody answers | 300 ms and two packet airtimes after the question, about 0.4 s at SF7 |
-| Nodes answer | 200 ms and two packet airtimes after the last answer, about 0.3 s at SF7 |
+| Nobody answers | 700 ms and two packet airtimes after the question, about 0.8 s at SF7 |
+| Nodes answer | 400 ms and two packet airtimes after the last answer, about 0.5 s at SF7 |
 | Answers do not end | after 1.5 s and two packet airtimes |
 
 The airtime is the measured time of the question itself. In 79 answered
