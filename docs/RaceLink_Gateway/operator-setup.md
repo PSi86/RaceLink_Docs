@@ -85,11 +85,10 @@ a freshly-flashed node to your gateway, simply run **Discover
 Devices** from the host's WebUI: the node listens for any
 broadcast and pairs with whichever gateway sent the discovery.
 
-To migrate a node between gateways, use the WebUI's **Forget master
-MAC** option (in the Node Config dropdown) on the node, then
-re-discover from the new gateway. See
-[`../RaceLink_Host/device-setup.md`](../RaceLink_Host/device-setup.md)
-§"Node config — single-shot commands".
+A node leaves its gateway when it restarts. To move it without that, use
+**Forget master MAC** in the Node Config dropdown while the present gateway
+still reaches it. See
+[Forget master MAC](../RaceLink_WLED/master-pairing.md#manual-control-forget-master-mac).
 
 ## Gateway ownership rules
 

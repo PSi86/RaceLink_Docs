@@ -47,6 +47,16 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   table shows who is there.
 
 ### Fixed
+- **"Forget master MAC" works.** The host sent a number that no device knows.
+  The device confirmed it, so the page reported a success. It is released from
+  its gateway now, and the next one that finds it gives it its group back. The
+  page says whether the device has confirmed it. See
+  [Forget master MAC](RaceLink_WLED/master-pairing.md#manual-control-forget-master-mac).
+- **A `cfg.json` goes only to the same type of board.** The file of another one
+  left a device without a radio. See
+  [Firmware updates](RaceLink_Host/firmware-updates.md#a-cfgjson-only-for-the-same-type-of-board).
+- **"Locate" says when nothing was sent,** and why. The page showed "Locating…"
+  in any case.
 - **RotorHazard settings come back with their group.** Starting an empty
   configuration or loading another one took the group from the quickset, the
   start/finish tint and the event actions for good.
@@ -70,6 +80,8 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 - **Programs that use `POST /api/onboarding/repair`** have to name the network
   if several gateways are attached, see the
   [Web API](reference/web-api.md#post-apionboardingrepair).
+- **Programs that upload a `cfg.json`** through `POST /api/fw/start` get an
+  error if it is not from a RaceLink node, or from another type of board.
 
 ## Unreleased — See what the host is doing
 

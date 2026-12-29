@@ -490,9 +490,8 @@ the host-stored intent against the live device value. See
 ### Method (`OPC_CONFIG`)
 
 A one-shot side-effecting `OPC_CONFIG` command with no meaningful
-"current value" to read back. Examples: Clear master MAC (`0x02`),
-Reset to RaceLink defaults (`0x0F`), Forget master MAC (`0x80`),
-Reboot node (`0x81`). The Device Options dialog renders methods as
+"current value" to read back. Examples: Forget master MAC (`0x02`),
+Reset to RaceLink defaults (`0x0F`), Reboot node (`0x81`). The Device Options dialog renders methods as
 action buttons; destructive methods are gated behind a confirm
 prompt. The hybrid options (`0x01`, `0x03`, `0x04`) are persistent
 state but exposed via `STATUS_REPLY.configByte` rather than

@@ -65,8 +65,8 @@ against the same dongle, the second one fails with `PORT_BUSY`.
 * The default search reaches only devices without a group. Search in **All
   groups** to see every device in range.
 * Devices off / out of range / paired to a different gateway.
-* Each node is paired to one gateway by MAC at first boot. Use
-  *Forget master MAC* on the node to un-pair.
+* A device listens to the gateway that gave it its group until it restarts.
+  Switch it off and on.
   → [`RaceLink_Host/device-setup.md`](RaceLink_Host/device-setup.md)
   §"Discover devices" and §"Node config — single-shot commands".
 * The network is on EU868 channel 3, 4 or 5, and the host and the device

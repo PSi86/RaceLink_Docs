@@ -82,14 +82,31 @@ MAC* step. See
 
 ## Manual control: Forget master MAC
 
-The **Forget master MAC** option (host WebUI → Node Config) clears the
-node's live master immediately, putting it back in the open-to-pairing
-state without changing its radio settings. The next discovery from any
-gateway can then pair it. Use it when re-homing a node between gateways
-on the *same* radio settings; avoid clicking it mid-race, where it
-gratuitously un-pairs a working node. Because it only clears the live
-master, a node with persistence on will restore the old master on its
-next reboot unless it re-pairs first.
+**Forget master MAC** (host WebUI → Node Config) puts a node into the state
+it has after a restart: no master, no group. Its radio settings stay. The
+host does it in two steps, each confirmed by the node:
+
+1. The node gets group 0. A search looks for unpaired nodes there.
+2. The node forgets its live master.
+
+From then on it reacts to nothing until a gateway finds it. That happens with
+**Discover Devices**, and on its own when a gateway is connected or the host
+starts. A host that knows the node gives it its group back, so nothing has to
+be assigned again.
+
+Things to know:
+
+* **Only the present master can do this.** A node ignores the command from any
+  other gateway. If the old gateway is gone, switch the node off and on.
+* **With persistence on, the stored slot stays.** The node returns to its old
+  master at the next restart, unless another one has given it a group before.
+  Turn *MAC filter persist* off first to release it for good.
+* **If the node does not confirm the second step,** the host gives it its group
+  back and says that it still belongs to its gateway.
+* **Not during a race.** A working node goes dark for the host.
+
+Up to host v0.1.9 the command had no effect, although the page reported it as
+sent.
 
 ## Quick reference
 
@@ -99,4 +116,4 @@ next reboot unless it re-pairs first.
 | Reboot, persistence **off** | none | yes |
 | Reboot, persistence **on** | restored from flash | no |
 | RF-config change (network move) | none (persistence disabled pre-reboot) | no — target gateway re-pairs it |
-| *Forget master MAC* | none | yes — next discovery |
+| *Forget master MAC* | none | yes — next discovery, or the next gateway that is connected |

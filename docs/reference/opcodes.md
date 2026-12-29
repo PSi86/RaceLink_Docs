@@ -592,12 +592,12 @@ drives both the host UX and which options support live read-back.
   The Device Options dialog renders them as *input rows with Save*
   and a divergence badge that compares the host's stored intent
   against the live device value.
-* **Methods** are one-shot side-effecting commands: Clear master
+* **Methods** are one-shot side-effecting commands: Forget master
   MAC (`0x02`), Clear all overrides / "Reset to RaceLink defaults"
-  (`0x0F`), Forget master MAC (`0x80`), Reboot (`0x81`). There is
+  (`0x0F`), Reboot (`0x81`). There is
   no meaningful "current value" to read; the device performs the
   action and ACKs. The dialog renders them as *action buttons* —
-  destructive ones (`0x0F`, `0x80`, `0x81`) gate behind a confirm
+  destructive ones (`0x02`, `0x0F`, `0x81`) gate behind a confirm
   prompt.
 * **Hybrid** options (`0x01` MAC filter on, `0x03` MAC filter
   persist, `0x04` WLAN AP) are persistent like properties but their

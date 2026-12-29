@@ -322,7 +322,7 @@ but it drives both the host UX and the read-back support:
 | Hex | Name | Category | Read path |
 |---|---|---|---|
 | `0x01` | MAC filter enable | Method (toggle) | `STATUS_REPLY.configByte` bit 0 |
-| `0x02` | Clear master MAC | Method (one-shot) | — |
+| `0x02` | Forget master MAC | Method (destructive) | — |
 | `0x03` | MAC filter persist | Method (toggle) | `STATUS_REPLY.configByte` bit 1 |
 | `0x04` | WLAN AP open/closed | Method (toggle) | `STATUS_REPLY.configByte` bit 2 |
 | `0x05` | Target FPS | Property | `OPC_GET_CONFIG` |
@@ -332,7 +332,6 @@ but it drives both the host UX and the read-back support:
 | `0x09` | Default brightness `briS` | Property | `OPC_GET_CONFIG` |
 | `0x0A` | Transition duration | Property | `OPC_GET_CONFIG` |
 | `0x0F` | Clear all overrides | Method (destructive — "Reset to RaceLink defaults") | — |
-| `0x80` | Forget master MAC | Method (destructive) | — |
 | `0x81` | Reboot node | Method (destructive) | — |
 | `0x8C` | STARTBLOCK number of slots (DEV_TYPE 50/51) | Property | `OPC_GET_CONFIG` |
 | `0x8D` | STARTBLOCK first slot (DEV_TYPE 50/51) | Property | `OPC_GET_CONFIG` |
@@ -342,7 +341,7 @@ but it drives both the host UX and the read-back support:
 | Option | Hex | Wire | Meaning |
 |---|---:|---|---|
 | MAC filter enable | `0x01` | `data0`: 0 disable / 1 enable | Toggle the per-node sender MAC allowlist. |
-| Clear learned master MAC | `0x02` | `data0`: any (typically 1) | Forget the bound master, return the node to "unconfigured" so it accepts the next discovery. |
+| Forget master MAC | `0x02` | `data0`: any (typically 1) | Forget the live master, so the node accepts the next gateway that gives it a group. Its group stays: send `OPC_SET_GROUP` with group 0 before, otherwise a search for nodes without a group does not find it. |
 | MAC filter persist | `0x03` | `data0`: 0 disable / 1 enable | Whether the bound master MAC survives reboots. |
 | WLAN AP open/closed | `0x04` | `data0`: 0 closed / 1 open | Open or close the node's WiFi AP on demand. |
 
@@ -374,7 +373,8 @@ distinction.
 
 Unknown option codes hit the `else` branch silently (no NACK) — the
 ACK was already sent. Senders should not rely on unknown-option
-detection; verify support out-of-band.
+detection; verify support out-of-band. Hosts up to v0.1.9 sent `0x80` for
+"Forget master MAC", which no node knows.
 
 ### `P_GetConfig` — read-back request (`OPC_GET_CONFIG`, 1 B fixed)
 
@@ -393,7 +393,7 @@ packed per-option in the same little-endian layout as the matching
   differently, so a broadcast read would be ambiguous. Senders MUST
   use a concrete `recv3`; the firmware drops broadcast receivers.
 * **Property-only.** Method codes (`0x01`–`0x04`, `0x0F`,
-  `0x80`–`0x81`) are write-only; sending `OPC_GET_CONFIG` for them
+  `0x81`) are write-only; sending `OPC_GET_CONFIG` for them
   produces **no reply** and the host's `send_and_match` waiter times
   out gracefully. The dialog renders the row's device-side value as
   `device: ?` with a Retry button.

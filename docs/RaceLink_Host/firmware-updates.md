@@ -55,8 +55,10 @@ Per device, the host:
    `STA_MAC + 1`) so it can't grab a previously-flashed node still in
    the scan cache.
 3. Verifies the node's MAC via `/json/info`.
-4. Uploads the firmware binary.
-5. (Optional) uploads `presets.json` and/or `cfg.json`.
+4. (Optional) compares the `cfg.json` with the settings of the node, see
+   [below](#a-cfgjson-only-for-the-same-type-of-board), and uploads
+   `presets.json` and/or `cfg.json`.
+5. Uploads the firmware binary.
 6. Disconnects host WiFi from the rebooting device.
 7. Waits for the device to re-announce on the RaceLink radio, then for
    the auto-restore path to push its old group ID back.
@@ -83,6 +85,24 @@ No NetworkManager profile pre-creation is needed — the host talks to
 `nmcli` directly. On a fresh Linux machine the one-time polkit grant
 (`sudo $(which racelink-setup-nmcli)`, then restart the host) is in
 [standalone-install.md §"Linux first-time setup"](standalone-install.md#linux-first-time-setup-for-firmware-updates).
+
+### A `cfg.json` only for the same type of board
+
+A `cfg.json` replaces all settings of a node, including the pins of its radio.
+With the file of another type of board, a node starts without a radio and can
+only be reached over its WiFi or a cable. The file does not name the board, but
+each type has its own radio pins. So the host reads the settings of the node
+first and uploads nothing if
+
+* the radio pins differ, or one of the two uses Ethernet,
+* the node does not answer the question, or its firmware is older than v0.1.4
+  and does not say its pins; update the firmware first, on its own,
+* the file has *MAC filter persist* on and names another gateway than the one
+  of the node, which would then be ignored.
+
+A file that is not from a RaceLink node is refused at the start, before a
+device is touched. The radio channel in the file has no effect; the node keeps
+its own.
 
 ### During the run
 

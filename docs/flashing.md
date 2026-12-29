@@ -879,9 +879,9 @@ device is in an unknown bad state.
 
 Softer options, in increasing severity:
 
-* **Forget master MAC** from the host WebUI — clears the gateway
-  binding, keeps everything else. The canonical way to move a node
-  between gateways.
+* **Forget master MAC** from the host WebUI — releases the node from
+  its gateway, keeps everything else. See
+  [`RaceLink_WLED/master-pairing.md`](RaceLink_WLED/master-pairing.md#manual-control-forget-master-mac).
 * **Reset to RaceLink defaults** in the Device Options dialog — clears
   host-set overrides, see
   [`RaceLink_WLED/operator-setup.md`](RaceLink_WLED/operator-setup.md)

@@ -334,16 +334,19 @@ indicator visuals and what each one means.
 
 ## Re-pairing to a different gateway
 
-If a node was previously bound to a different gateway:
+A node forgets its gateway when it restarts. So the usual way is:
 
-1. From the host's WebUI device list, open the **Node Config**
-   dropdown for the node and pick **Forget master MAC** → **Send**.
-   The node clears its bound master MAC.
-2. Re-run **Discover Devices** from the new gateway. The node
-   responds and binds to the new master MAC.
+1. Connect the new gateway.
+2. Switch the node off and on. If the host knows it, it gets its group back
+   within a few seconds. Otherwise run **Discover Devices**.
 
-This is the standard migration path between gateways. Use it when
-moving fleets between events or replacing a damaged dongle.
+If *MAC filter persist* is on, the node returns to its old gateway at every
+restart. Turn it off first, while the old gateway still reaches the node: for
+one node in the **Node Config** dropdown, for a whole network with **Release
+devices** in the Network Manager.
+
+**Forget master MAC** releases a node without a restart, see
+[WLED master pairing](master-pairing.md#manual-control-forget-master-mac).
 
 ## Switching between AP and STA mode
 
@@ -453,10 +456,9 @@ opens, connect to `WLED_RaceLink_AP` and browse to `4.3.2.1`.
 ## Factory reset
 
 WLED's web UI has a *Reset* button under *Security & Updates* that
-returns most settings to defaults. To wipe RaceLink-specific state
-(master MAC binding, group ID), use the host-side **Forget master
-MAC** action — that is the canonical way; a WLED-side reset alone
-may leave the binding in flash.
+returns most settings to defaults. The binding to a gateway and the group
+end with every restart, unless *MAC filter persist* is on; see
+[WLED master pairing](master-pairing.md).
 
 To erase the entire WLED filesystem (presets, segments, settings),
 flash the node with `pio run -t uploadfs` or the equivalent
@@ -532,9 +534,9 @@ collision) lives in [`headless-mode.md`](headless-mode.md).
 
 * **Node does not appear in Discover.** Check the gateway is
   connected, the node is powered, and the node is in radio range.
-  If the node was previously bound to a different gateway, the
-  node ignores the new gateway's broadcast — use **Forget master
-  MAC** to clear the binding.
+  If the node belongs to a different gateway, it ignores the new
+  one until it restarts — see
+  [Re-pairing to a different gateway](#re-pairing-to-a-different-gateway).
 * **Wrong LED count or layout.** Open the WLED web UI, go to
   *LED Preferences*, set the right strip length and pin.
 * **Wrong battery reading.** Check the voltage multiplier in your

@@ -460,8 +460,11 @@ label is "Locate".
 **Response 200**:
 ```jsonc
 {
-  "ok":    true,
-  "count": 1                      // # of devices for which a frame was queued (unknown MACs are skipped)
+  "ok":     true,
+  "count":  1,                    // devices the message was sent to; none of them confirms it
+  "failed": [                     // the others
+    { "mac": "AABBCCDDEEFF", "error": "no gateway for this device, nothing was sent" }
+  ]
 }
 ```
 
@@ -622,7 +625,7 @@ updated.
 }
 ```
 
-`option` must be one of `{0x01, 0x03, 0x04, 0x80, 0x81}` (else 400).
+`option` must be one of `{0x01, 0x02, 0x03, 0x04, 0x81}` (else 400).
 Broadcast (`mac == "FFFFFF"`) is rejected (else 400).
 
 **Response 200**:
@@ -632,6 +635,13 @@ Broadcast (`mac == "FFFFFF"`) is rejected (else 400).
   "data0": 0, "data1": 0, "data2": 0, "data3": 0
 }
 ```
+
+Option `0x02` (*Forget master MAC*) takes several confirmed messages, so it
+runs as the task `forget_master`, and the answer is
+`{ "ok": true, "task": <task snapshot> }`. The task ends with an error if the
+device has not confirmed; the text says what state it is in. A device the host
+does not know is refused (404). `0x80`, which hosts up to v0.1.9 used without
+effect, does the same.
 
 ---
 
@@ -1067,7 +1077,11 @@ Start an OTA workflow. Wrapped in a TaskManager job named `fwupdate`.
 ```
 
 At least one of `doFirmware` / `doPresets` / `doCfg` must be true
-(else 400). `skipValidation=true` is forwarded as
+(else 400). A `cfg.json` that is not from a RaceLink node is refused (400);
+one from another type of board makes the device fail before anything is
+uploaded, see
+[Firmware updates](../RaceLink_Host/firmware-updates.md#a-cfgjson-only-for-the-same-type-of-board).
+`skipValidation=true` is forwarded as
 `skipValidation=1` in WLED's `/update` form, bypassing WLED's
 release-name check — used when migrating between firmware forks.
 

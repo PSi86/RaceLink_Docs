@@ -103,10 +103,10 @@ out of it first.
 * The devices are off, out of range, or paired to a different gateway.
   Check the gateway badge: if it cycles TX → RX → green, the host did
   transmit and open a window, but nothing replied.
-* Each node pairs to one gateway by MAC at first boot. To un-pair a
-  device that's bonded to a different gateway, use **Forget master
-  MAC** in the [Node Config dropdown](#node-config-single-shot-commands),
-  then re-discover. See [WLED master
+* A device listens to the gateway that gave it its group, and ignores all
+  others until it restarts. Switch it off and on, then search again. If it
+  still does not answer, *MAC filter persist* is on: only its own gateway
+  can release it. See [WLED master
   pairing](../RaceLink_WLED/master-pairing.md) for the full model.
 * The device may be **stranded on another channel** — run a [Channel
   Scan](multi-network.md#channel-scan-stranded-device-recovery).
@@ -319,11 +319,11 @@ selected device:
 
 * **WLAN AP open / closed** — open or close the node's WLED access
   point.
-* **Forget master MAC** — drop the device's bond with the current
-  gateway. The next discovery re-pairs it to whichever gateway sent
-  the broadcast — useful when migrating devices between gateways,
-  confusing if clicked mid-race. See [WLED master
-  pairing](../RaceLink_WLED/master-pairing.md).
+* **Forget master MAC** — release the device from its gateway without a
+  restart. It leaves its group and reacts to nothing any more until a
+  gateway finds it, so not during a race. The device table shows it as
+  *Offline*, and *not confirmed* next to its group, until then. See
+  [Forget master MAC](../RaceLink_WLED/master-pairing.md#manual-control-forget-master-mac).
 * **Reboot node** — restart the device.
 
 It refuses to act unless exactly one device is selected (the hint text

@@ -168,25 +168,24 @@ Wording conventions for both sites:
 * **Tooltip on hover** — context-rich, names the device:
   * Name span: `Click to locate '<name-or-mac>' — flashes its LEDs ~5 s`
   * Locate button: `Flash <name-or-mac>'s LEDs to locate it physically`
-* **Toast on click** — present-progressive, `useToast().show()`:
-  * `Locating <name-or-mac>…`
-* **Toast on backend failure** — `useToast().error()`:
-  * `Locate failed: <reason>`
+* **Toast when the gateway has sent it** — `useToast().show()`:
+  * `Locate sent to <name-or-mac>.`
+* **Toast when nothing was sent** — `useToast().error()`:
+  * `<name-or-mac> not located: <reason>`
 
-Implementation rules a new caller should follow:
+Both sites use `useLocate()`, and a new caller should too. It ignores a
+second click while the first is on its way. Rules behind it:
 
-* **Debounce** repeated clicks on the same device with an `indicating`
-  `ref<Set<string>>()` — add `addr` on click-start, delete in
-  `finally`. A second click while the first is in flight is a no-op.
-  Prevents stacking duplicate frames on the gateway queue.
-* **Single-device call by default** — `apiPost('/api/devices/indicate', { macs: [addr] })`. The endpoint accepts `macs: [...]` (plural) so it scales to a "blink all weak devices" broadcast in the future, but per-row UX is the established pattern.
+* **Look at `count`, not only at `ok`.** `ok` says that the request was
+  understood; `count: 0` that nothing was sent, with the reason in `failed`.
+* **Single-device call by default.** The endpoint accepts `macs: [...]` (plural) so it scales to a "blink all weak devices" broadcast in the future, but per-row UX is the established pattern.
 * **No local state mutation** — the indicator is a transient visual
   overlay; the device restores its pre-indicator state when
   `durationSec` expires. Do **not** mark the device "identified" in
   the store.
 * **No completion feedback expected** — the gateway never reports
-  whether the receiver applied the indicator. The toast on click is
-  the only sender-side affordance; the operator confirms visually.
+  whether the receiver applied the indicator. The toast says "sent",
+  never that the device flashes; the operator confirms visually.
 
 If a future click site wants a *different* indicator (e.g. a long
 "pair confirm" strobe), pass `indicator_type` + `duration_sec` to the
