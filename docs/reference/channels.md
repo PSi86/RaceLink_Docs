@@ -32,7 +32,7 @@ carries:
 | `sf` | `uint8` | Spreading factor (5..12) |
 | `cr_den` | `uint8` | Coding rate denominator (5..8 ⇒ 4/CR) |
 | `sync_word` | `uint8` | LoRa SyncWord (PHY-level discriminator) |
-| `tx_power_dbm` | `int8` | TX power (-9..22, signed) |
+| `tx_power_dbm` | `int8` | TX power at the antenna (-9..22, signed). A Heltec V4 gateway cannot go below [5 or 2 dBm](hardware.md#gateway-pin-map) |
 | `preamble` | `uint16` | Preamble symbols |
 
 The `id` is what `RL_Network.channel_id` stores; the seven

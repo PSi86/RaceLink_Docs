@@ -73,8 +73,10 @@ The current `platformio.ini` defines two PlatformIO environments:
 - `HeltecWiFiLoRa32V4-ESP32S3` — Heltec WiFi LoRa 32 V4 (0.96″ 128×64 OLED)
 
 Both share the `[common]` section — same ESP32-S3 target, same radio and
-OLED pin map — and differ only in the OLED panel geometry, plus the
-`ARDUINO_USB_CDC_ON_BOOT=1` flag the V4 needs for its native USB.
+OLED pin map — and differ in the OLED panel geometry, in the
+`ARDUINO_USB_CDC_ON_BOOT=1` flag the V4 needs for its native USB, and in
+`RACELINK_FEM_HELTEC_V4=1` for its
+[amplifier](../reference/hardware.md#gateway-pin-map).
 
 The configuration is currently based on an **ESP32-S3** target and includes:
 

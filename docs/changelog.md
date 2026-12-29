@@ -53,6 +53,10 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   devices of the group's network now, creates one new group for every network,
   saves the result, and says what has become of the devices. See
   [Discover Devices in the panel](RaceLink_RH_Plugin/operator-setup.md#discover-devices-in-the-panel).
+- **The Heltec V4 gateway transmits at full strength.** Its amplifier was never
+  switched on, so devices heard this gateway only from nearby. Needs new
+  firmware on the gateway. The power at the antenna is the one that is set,
+  14 dBm. See [Gateway pin map](reference/hardware.md#gateway-pin-map).
 - **The scene editor says what a run left out.** It showed only `Run failed.` as
   soon as one step was not complete, also when the scene had gone on.
 - **Firmware and `cfg.json` can be uploaded together.** The device restarted

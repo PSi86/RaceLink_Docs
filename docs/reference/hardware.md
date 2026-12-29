@@ -22,8 +22,8 @@ what drives the LEDs out on the track.
 
 Both supported gateways are **ESP32-S3 + SX1262** boards from
 [Heltec](https://heltec.org/) and run the *same* firmware with the same
-pin map. They differ only in the OLED panel — and in how they reach the
-host over USB.
+pin map. They differ in the OLED panel, in how they reach the host over
+USB, and in the amplifier that only the V4 has.
 
 | Board | SoC | Flash | Radio | OLED | USB | Build env |
 |---|---|---|---|---|---|---|
@@ -31,12 +31,13 @@ host over USB.
 | [Heltec WiFi LoRa 32 V4](https://heltec.org/project/wifi-lora-32-v4/) | ESP32-S3R2 / R8 | 16 MB (+ PSRAM) | SX1262 | 0.96″ 128×64 | native USB-Serial/JTAG | `HeltecWiFiLoRa32V4-ESP32S3` |
 
 Both report `DEV_TYPE=1` (`RaceLink_Gateway_v4`) to the host — the host
-does not distinguish them. Flashing the wrong one of the two gives a
-working gateway with a garbled display, not a brick.
+does not distinguish them. Flashing the wrong one of the two does no
+damage, but the gateway is of little use: the display is garbled, and it
+transmits far too weakly.
 
 ### Gateway pin map
 
-Identical on both boards; fixed at compile time in
+Identical on both boards except for the amplifier; fixed at compile time in
 [`platformio.ini`](https://github.com/PSi86/RaceLink_Gateway/blob/main/platformio.ini)
 (the gateway has no runtime pin configuration).
 
@@ -53,12 +54,27 @@ Identical on both boards; fixed at compile time in
 | 18 | `OLED_SCL` | SSD1306 I²C clock |
 | 21 | `OLED_RST` | SSD1306 reset |
 | 36 | `PIN_VEXT` | Peripheral power rail — driven **LOW = on** |
+| 7 | — | V4 only: supply of the amplifier, HIGH = on |
+| 2 | — | V4 only: amplifier enable, HIGH = on |
+| 5 | — | V4.3 only: HIGH, or the amplifier stays in receive mode |
+| 46 | — | V4.2 only: HIGH, or it sends past the amplifier |
 | 0 | `BUTTON_PIN` | User button (`INPUT_PULLUP`, falling-edge IRQ) — long press ≥ 1 s toggles the OLED debug view, short press forces a status redraw |
 
 !!! warning "A gateway needs at least 8 MB of flash"
     The gateway pins an 8 MB partition table, which a 4 MB ESP32-S3
     module cannot hold. Both boards above qualify; a random 4 MB S3 dev
     board does not. See [`flashing.md`](../flashing.md#gateway).
+
+!!! info "The amplifier of the V4"
+    Between radio chip and antenna the V4 has an amplifier: a GC1109 on the
+    V4.2, a KCT8103L on the V4.3. The firmware finds out which one it is and
+    switches it on. The transmit power that is set is the power **at the
+    antenna**, on both boards: at 14 dBm the radio chip of a V4.3 sends only
+    0 dBm. The lowest power a V4.3 can do is therefore 5 dBm, a V4.2 2 dBm; the
+    gateway refuses less.
+
+    Firmware up to 0.1.10 does not control the amplifier. Devices then hear a
+    V4 only from nearby, although the gateway hears them well.
 
 !!! info "Why the V4 needs no USB driver"
     The V4 carries no CP2102 — its only USB connection is the ESP32-S3's
