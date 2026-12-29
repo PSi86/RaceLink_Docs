@@ -143,11 +143,18 @@ haven't been claimed yet.
 Modern devices also send `IDENTIFY_REPLY` proactively on boot,
 so the everyday flow is "device powers on → Host receives the
 unsolicited reply → Host issues `OPC_SET_GROUP` from its stored
-mapping". Discovery on a *non-zero* group — to re-poll a known
-fleet — is a deliberate operator choice exposed via the
-discovery panel's group selector, not a default. See
-[Roadmap](#roadmap) for the planned group-agnostic
-re-identification flow.
+mapping". Discovery on a *non-zero* group is a deliberate
+operator choice in the discovery dialog, not a default.
+
+`groupId = 255` reaches **every** device, whatever number it has,
+including one the Host has no group for. This is what **All
+groups** in the discovery dialog sends; there is no need for one
+packet per group, because `groupMatch` accepts 255. The
+`IDENTIFY_REPLY` carries the group the device is in.
+
+All devices answer within a fraction of a second, and now and
+then an answer is lost. The Host therefore repeats the question,
+up to three times, until no further device answers.
 
 ### OPC_TRACK_FX — a range of groups
 
@@ -191,10 +198,18 @@ device drops the packet (and the missing effect is visible in
 the field). A `255`-bypass would mask the inconsistency and let
 the wrong picture persist.
 
+There is one case in which the Host knows that the device has
+another number than its repository: the device has reported a
+number that no group has. The Host leaves it alone, shows the
+number in the device table and uses it for messages to this
+device.
+
 `groupId = 255` for unicast (the "single-device, group-bypass"
 row in the [combined accept matrix](#combined-accept-matrix))
 is reserved for cases where the bypass is genuinely intended —
-typically diagnostic or recovery flows.
+typically diagnostic or recovery flows. The Host uses it to ask
+the status of a single device that has not confirmed its new
+group, so that the device is not taken for offline.
 
 ## Gateway role
 
@@ -241,9 +256,9 @@ discipline).
 
 ## Roadmap
 
-Two enhancements are planned but **not implemented today**. They
-are recorded here so contributors hitting the rules above know
-the planned evolution.
+One enhancement is planned but **not implemented today**. It is
+recorded here so contributors hitting the rules above know the
+planned evolution.
 
 * **Capability-agnostic broadcast addressing.** Add a
   capability-filter byte to the wire header (or repurpose
@@ -255,15 +270,6 @@ the planned evolution.
   Covers `OPC_PRESET`, `OPC_CONTROL`, `OPC_OFFSET`, and —
   once register namespaces are cap-scoped — potentially
   `OPC_CONFIG`.
-* **Group-agnostic re-identification.** Discovery currently
-  reaches devices in `groupId = 0` (Unconfigured). To
-  forcibly re-identify a device whose stored `groupId` may
-  have drifted from the Host's repository, without sending one
-  `OPC_DEVICES` per group, add a discovery mode that bypasses
-  the Stage-2 `groupMatch`. Possible mechanisms: a dedicated
-  bypass opcode, a flag bit in `OPC_DEVICES`, or the
-  capability-byte from the previous bullet. Decision deferred
-  to the implementation PR.
 
 ## Cross-references
 

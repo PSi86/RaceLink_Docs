@@ -36,7 +36,8 @@ for who-acts-on-what are in the
 
 ### Group 0 / "Unconfigured"
 
-The synthetic group that newly-discovered devices land in. Devices in
+The synthetic group that newly-discovered devices land in. It also lists
+devices that [report a group that does not exist here](RaceLink_Host/device-setup.md#devices-that-report-a-group-that-does-not-exist). Devices in
 group 0 cannot be the target of a scene action; assign them to a real
 group before saving scenes. The scene editor hides group 0 from
 target dropdowns.

@@ -60,8 +60,10 @@ against the same dongle, the second one fails with `PORT_BUSY`.
 
 ## Discovery / device list
 
-### "Discovered 0 devices"
+### "No device answered"
 
+* The default search reaches only devices without a group. Search in **All
+  groups** to see every device in range.
 * Devices off / out of range / paired to a different gateway.
 * Each node is paired to one gateway by MAC at first boot. Use
   *Forget master MAC* on the node to un-pair.

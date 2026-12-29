@@ -120,6 +120,7 @@ Returned by `/api/devices` and inside the `master` blob. Source:
   "caps": 2,
   "groupId": 1,
   "group_pending": false,      // true: the node has not confirmed groupId yet
+  "foreign_group": null,       // the number the node itself has, if no group here has it
   "flags": 0,
   "configByte": 0,
   "presetId": 3,
@@ -254,23 +255,63 @@ Returns the WLED-preset dropdown options for the WebUI's
 
 ### `POST /api/discover`
 
-Run device discovery. Newly-found devices land in `targetGroupId`
-(or in a freshly-created group named `newGroupName`).
+Search for devices. The search is a broadcast, repeated until no further device
+answers (three times at most); `discoveryGroup` decides who answers it.
 
-**Request body**:
+**Request body**, all fields optional:
 ```jsonc
 {
-  "targetGroupId": 1,         // optional; default 0 (Unconfigured)
-  "newGroupName":  "Pit-A"    // optional; if set, a new group is created and used
+  "discoveryGroup": 0,        // 0 (default): devices without a group
+                              // 1..254: the devices of that group
+                              // 255 or "all": every device
+  "targetGroupId": 1,         // put every device that answers in this group;
+                              // default 0: assign nothing
+  "newGroupName":  "Pit-A"    // create a group and use it as the target
 }
 ```
+
+`targetGroupId: 0` assigns nothing. To take devices out of their group use
+[`POST /api/devices/update-meta`](#post-apidevicesupdate-meta) with
+`groupId: 0`. The WebUI does not use a target: it searches first and assigns
+the devices picked from the result.
 
 **Response 200** (task started):
 ```jsonc
 { "ok": true, "task": <task snapshot> }
 ```
 
-Task result: `{ "found": <int>, "createdGroupId": <int|null>, "targetGroupId": <int|null> }`.
+The task ends when the groups it sends to known devices are confirmed, or
+have failed. Its result:
+
+```jsonc
+{
+  "found": 3,
+  "summary": "3 devices answered",
+  "nodes": [
+    {
+      "addr": "90706926CA18",
+      "name": "Gate 2",
+      "network_id": "…",
+      "known": true,          // the host knew it before the search
+      "reported": 0,          // the group the device has reported
+      "group_before": 12,     // its group in the host; null for a new device
+      "group": 12,            // and after the search
+      "outcome": "set"
+    }
+  ],
+  "discoveryGroup": "all",    // or the number
+  "createdGroupId": null,
+  "targetGroupId": null
+}
+```
+
+| `outcome` | Meaning |
+|---|---|
+| `unchanged` | The device is in the group it has reported, as before. |
+| `joined` | It is listed in the group it has reported, and was not before. |
+| `set` | It was sent `group`, and has confirmed it. |
+| `not_confirmed` | It has not confirmed `group`. The device row has `group_pending: true`. |
+| `no_such_group` | No group has the number it reported. Nothing was changed, and `foreign_group` in the device row is that number. |
 
 **Response 409** if a task is already running.
 

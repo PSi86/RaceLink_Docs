@@ -37,28 +37,60 @@ belong to no single network.
 
 ## Discover devices
 
-Click **Discover** in the menu band.
+Click **Discover Devices** in the menu band. First you search, then you
+decide what happens to the devices that have answered.
 
-![Discover Devices dialog — Discover in / Add discovered to / New Group, with Close and Start](../assets/screenshots/dialog_discover_devices.png)
+**1. Search.** **Discover in** says which devices answer:
 
-* **Discover in** — which group to poll. The default,
-  **Unconfigured (group 0)**, only reaches devices that aren't yet
-  assigned — the right choice for a first run. Pick a configured group
-  to re-poll it, or **All groups** to sweep every known group
-  sequentially.
-* **Add discovered to** — the group newly-found devices are assigned
-  to (default `0: Unconfigured` — you'll move them later). With the
-  default, devices the host already knows get their stored group back.
-* **New Group (optional)** — name a group to create and drop the
-  discovered devices straight into it.
+* **Unconfigured (group 0)**, the default: devices without a group. That is
+  the state of every device after it was switched on, so this finds new
+  devices.
+* **Group …**: the devices of that group.
+* **All groups**: every device in range, whatever group it is in. Use it to
+  see who is there, or to find a device that another host has set up.
 
-Click **Start**. The host fires a broadcast and waits a few seconds for
-replies; the master bar's task line shows progress. As
-`IDENTIFY_REPLY` packets arrive the device table populates over SSE.
-Closing the dialog does not cancel the sweep.
+![Discover Devices dialog — Discover in, with Close and Start](../assets/screenshots/dialog_discover_devices.png)
 
-### "Discovered 0 devices"
+**2. Look at the result.** The list shows each device that has answered, its
+network, the group it reported and the group the host has for it. **What
+happened** says what the search has done:
 
+| Text | Meaning |
+|---|---|
+| New device | The host did not know it. It is now in the device table, in Unconfigured. |
+| New device. Listed in the group it is in | It reported a group that exists here, in the same network. |
+| Unchanged | The device is in the group the host has for it. |
+| Had no group, got its group back | It was restarted. The host has sent its stored group, and the device has confirmed it. |
+| Group … was sent but not confirmed | The device did not confirm. The group is sent again when it answers next. |
+| Group … does not exist here, left as it is | See [below](#devices-that-report-a-group-that-does-not-exist). |
+| Taken out of group …, which is not its group here | The number is in use here for other devices, for example in another network. The device now has no group, so that it does not react to messages for that one. |
+
+![Discover Devices dialog — the devices that have answered, the group each one reported, its group in the host and what happened, with a group to assign them to](../assets/screenshots/dialog_discover_result.png)
+
+**3. Assign.** The search itself assigns no new group. Tick devices, choose a
+group and click **Apply**. Devices without a group are ticked already.
+
+* **New group…** creates a group and puts the devices in it.
+* **0: Unconfigured** takes the devices out of their group.
+* A group belongs to one network. Groups of other networks cannot be chosen,
+  and devices of several networks have to be assigned one network at a time.
+
+Afterwards the list shows for each device whether it has confirmed its new
+group.
+
+### Devices that report a group that does not exist
+
+A device that another host has set up may be in a group whose number is not
+in use here. The host leaves it alone. The device table lists it under
+**Unconfigured** with the note **reports group …**, and you can address it as
+usual. Until you move it to a group, or to Unconfigured, it goes on reacting
+to that number. If a group gets this number later, the host takes the device
+out of it first.
+
+### "No device answered"
+
+* You have searched for devices without a group, and all of them have theirs.
+  Search in **All groups** to see them.
 * The devices are off, out of range, or paired to a different gateway.
   Check the gateway badge: if it cycles TX → RX → green, the host did
   transmit and open a window, but nothing replied.

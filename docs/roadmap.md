@@ -563,10 +563,6 @@ They should be promoted back into an active stage only when they directly suppor
 
 Status: Deferred. Broadcast today is group-based only; a future wire-level capability filter could target "WLED nodes only" or "Startblock nodes only", making broadcast labels and behaviour more precise in mixed fleets. **Decision:** keep deferred until mixed-capability fleets justify a wire-protocol change.
 
-### Group-agnostic re-identification
-
-Status: Deferred. A discovery mode that identifies devices regardless of their stored group ID would ease recovery when device and Host repository state drift apart. **Decision:** keep deferred unless field usage shows group drift is a common operator problem.
-
 ### Capability function visibility taxonomy
 
 Status: Deferred. Capability functions could carry visibility metadata so a function appears in one UI/API surface but not another:

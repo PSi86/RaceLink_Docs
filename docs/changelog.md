@@ -14,6 +14,33 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 > in the maintainer-internal engineering ledger and never reaches
 > this file.
 
+## Unreleased — Search for devices, then assign them
+
+### Changed
+- **Discover Devices shows what it has found.** The dialog lists every
+  device that has answered, with the group it reported, its group in the
+  host and what happened. You assign the devices from that list, to a group,
+  to a new one or to Unconfigured. The search itself assigns no new group.
+  See [Discover devices](RaceLink_Host/device-setup.md#discover-devices).
+- **All groups finds every device in range,** also one whose group does not
+  exist on this host. It no longer asks for each group in turn.
+
+### Added
+- **The device table shows devices that report a group that does not exist
+  here.** They are listed under Unconfigured and can be addressed.
+- `POST /api/discover` returns a list of the devices that have answered. See
+  the [Web API](reference/web-api.md#post-apidiscover).
+
+### Fixed
+- **A search could miss a device** when several answered at the same time. It
+  asks again now until no further device answers.
+- **A device could be listed in a group of another network** when it reported
+  the number of that group.
+- **A device that has not confirmed its new group is not shown as offline**
+  any more when you ask for its status alone.
+- **Two group changes in a row for one device** can no longer arrive in the
+  wrong order.
+
 ## Unreleased — Groups keep their numbers
 
 ### Changed
