@@ -302,7 +302,8 @@ Bulk rename / regroup. Two paths:
   synchronous, no RF I/O. Returns the result inline.
 * **Group change** (`groupId` set): wrapped in a TaskManager job
   named `bulk_set_group`. Already-offline devices skip the SET_GROUP
-  wire send (auto-restore handles them on next IDENTIFY/STATUS).
+  wire send. They get the group when they report that they have none,
+  which is at their next start.
 
 **Request body**:
 ```jsonc
@@ -598,7 +599,8 @@ group id, static group).
 Devices in the deleted group move to `groupId=0`; devices in
 higher-indexed groups have their `groupId` decremented. Scene actions
 referencing the deleted group are renumbered via
-`SceneService.renumber_group_references()`.
+`SceneService.renumber_group_references()`. Nothing is sent to the
+devices: call [`POST /api/groups/force`](#post-apigroupsforce) afterwards.
 
 **Request body**: `{ "id": 2 }`.
 
@@ -627,8 +629,8 @@ Re-broadcast every device's stored `groupId` to the network
 
 * `skipOffline=false` (default): pushes SET_GROUP to *every* device,
   including offline ones — the operator's "re-sync ALL" semantic.
-* `skipOffline=true`: skips offline devices; auto-restore handles
-  them on next IDENTIFY/STATUS.
+* `skipOffline=true`: skips offline devices. They get their group at
+  their next start.
 
 **Response 200**: `{ "ok": true, "task": <task snapshot> }`.
 Task `meta` carries `{stage, index, total, addr, message, skipOffline}`.

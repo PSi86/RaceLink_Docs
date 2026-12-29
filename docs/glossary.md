@@ -396,6 +396,7 @@ The current set includes:
 `OPC_GET_CONFIG`, `OPC_HEADLESS` (Headless-Mode catalog trigger),
 `OPC_INDICATE` (status-indicator overlay),
 `OPC_SEAT_COLORS` / `OPC_TRACK_FX` (track effects),
+`OPC_FADE` ([global fade](#global-fade)),
 `OPC_RF_CONFIG` / `OPC_GET_RF_CONFIG` (per-node RF reconfiguration),
 plus `OPC_ACK` used as a reply only. See
 [`reference/wire-protocol.md`](reference/wire-protocol.md) §Opcodes for the full
@@ -461,6 +462,14 @@ colours before a race. `OPC_TRACK_FX` starts one tint on a range of group
 ids, with seat, strength and duration. See
 [`reference/wire-protocol.md` §`P_TrackFx`](reference/wire-protocol.md#p_trackfx-soft-overlay-in-a-seats-colour-opc_track_fx-7-b-fixed).
 
+### Global fade { #global-fade }
+
+A scene step that dims whole groups to a share of their own brightness and
+back: all groups, only some, or all except some. The next colour of a
+device ends it, unless that step has *Keep dimming* ticked. On the wire it
+is `OPC_FADE` (`0x11`). See
+[Scene authoring §Global Fade](RaceLink_Host/scene-authoring.md#global-fade).
+
 ### Property (`OPC_CONFIG`)
 
 A persistent value stored on the device that can be read back via
@@ -496,6 +505,8 @@ persisted RL-preset form):
 | 3 | `RL_FLAG_FORCE_TT0` | Force transition time 0 (no fade) |
 | 4 | `RL_FLAG_FORCE_REAPPLY` | Re-apply even if state hasn't changed |
 | 5 | `RL_FLAG_OFFSET_MODE` | Use the device's stored offset (gates participation) |
+| 6 | `RL_FLAG_KEEP_DIMMING` | Do not end the dimming of a [global fade](#global-fade) |
+| 7 | `RL_FLAG_DIMMED` | In `STATUS_REPLY` only: the node is dimmed by a global fade |
 
 Always built via `racelink/domain/flags.py::build_flags_byte` on the
 host side — never hand-assemble.

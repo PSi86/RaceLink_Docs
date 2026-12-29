@@ -133,6 +133,39 @@ offline member used to stretch a ~1 s update into ~30 s of dead retries).
 Both startblock node boards — the v3 startblock and the Heltec Wireless
 Paper (device types 50 and 51) — are addressed the same way.
 
+### Global Fade { #global-fade }
+
+Dims whole groups together and brings them back, without touching their
+colours or effects.
+
+* **Level** — the share of the brightness each device is set to. 0 % is
+  dark, 100 % is the normal light again. A gate at half brightness and one
+  at full brightness keep their proportion.
+* **Duration** — how long the fade takes.
+* **Target** — **All groups**, **Only these groups** or **All except these
+  groups**. "All groups" includes devices without a group.
+
+The scene continues at once. Add a **Delay** of the same length if the next
+step should wait for the end of the fade.
+
+**The next colour ends the dimming.** Any later colour, effect or preset
+brings its devices back to full light, whoever sends it. So no gate stays
+dark by accident. Tick **Keep dimming** on a colour step if the device
+should change its colour while it stays dimmed.
+
+The editor plays the scene through and shows a note on a step
+
+* that ends an earlier fade before it is over, with the delay that would
+  let it finish,
+* that leaves groups dimmed when the scene is over.
+
+A dimmed device shows the tag **dimmed** in the device table after the next
+status reply. **Locate** and other indicators stay at full brightness.
+
+Global fades need the new host, gateway and node firmware. A device with
+older firmware stays bright. With an older gateway the step fails and names
+the network.
+
 ### SYNC
 
 ![SYNC action — "No parameters — this action only fires the SYNC trigger"](../assets/screenshots/scene_action_sync.png)

@@ -14,6 +14,38 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 > in the maintainer-internal engineering ledger and never reaches
 > this file.
 
+## Unreleased — Global fade, and groups that come back on their own
+
+### Added
+- **New scene step *Global Fade*.** It dims all groups, only some, or all
+  except some to a share of their own brightness, and brings them back.
+  The next colour ends the dimming, unless its step has *Keep dimming*
+  ticked. It needs the new host, gateway and node firmware. See
+  [Scene authoring](RaceLink_Host/scene-authoring.md#global-fade).
+- **A new packet,** `OPC_FADE` (`0x11`), and two new flags in the flags
+  byte. Nodes with older firmware ignore the packet and stay bright.
+- **A gateway reports messages it does not know.** Until now it dropped
+  them without a word.
+
+### Changed
+- **The brightness in `OPC_SYNC` has no effect any more.** The gateway
+  repeated it every 30 seconds, so a brightness sent to one group could dim
+  another one half a minute later.
+
+### Fixed
+- **Devices that were switched on before the host get their group back.**
+  So do devices that were switched on before their gateway was connected,
+  and devices that answer a search. Until now they stayed without a group
+  until *Re-sync group config*.
+
+### Wire protocol
+- **`PROTO_VER_MINOR` is now 2,** so the protocol version is 2.2.
+
+### Breaking
+- **Do not go back to an older host once a scene contains a fade.** Older
+  versions empty such a scene and save it that way. The host keeps a copy
+  of the scene file from before the first fade, `rl_scenes.before-fade.json`.
+
 ## Unreleased — The start/finish gate in the seat's colour
 
 ### Added

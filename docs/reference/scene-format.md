@@ -1,6 +1,6 @@
 # Scene File Format
 
-On-disk reference for `~/.racelink/scenes.json`. Distilled from the
+On-disk reference for `~/.racelink/rl_scenes.json`. Distilled from the
 scene-authoring guide ([`../RaceLink_Host/scene-authoring.md`](../RaceLink_Host/scene-authoring.md)),
 the developer guide
 ([`../RaceLink_Host/developer-guide.md`](../RaceLink_Host/developer-guide.md))
@@ -15,11 +15,11 @@ not part of this consolidation).
 ## File location
 
 ```text
-~/.racelink/scenes.json     (Linux)
-C:\Users\<username>\.racelink\scenes.json   (Windows)
+~/.racelink/rl_scenes.json     (Linux)
+C:\Users\<username>\.racelink\rl_scenes.json   (Windows)
 ```
 
-The host loads `scenes.json` on startup and writes it back on every
+The host loads `rl_scenes.json` on startup and writes it back on every
 scene save / delete. Hand-editing the file is supported but
 discouraged; the WebUI editor performs validation that the file
 loader does not (the loader is permissive of legacy shapes via the
@@ -73,7 +73,7 @@ Every action has at minimum:
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `kind` | string | yes | One of: `wled_preset`, `rl_preset`, `rl_effect`, `startblock`, `sync`, `delay`, `offset_group`. |
+| `kind` | string | yes | One of: `wled_preset`, `rl_preset`, `rl_effect`, `startblock`, `fade`, `sync`, `delay`, `offset_group`. |
 | `target` | object | depends on kind | See "Target discriminator" below. |
 | `flags_override` | object | optional | Sparse override of the canonical flags byte; see "flags_override semantics" below. |
 
@@ -149,6 +149,34 @@ via `OPC_STREAM`.
 
 The program-payload shape is application-specific; refer to the
 host's `services/startblock_service.py` for the current layout.
+
+### `fade` — global fade
+
+Sends `OPC_FADE` and dims whole groups to a share of their own
+brightness, or brings them back.
+
+```json
+{
+  "kind": "fade",
+  "target": { "kind": "except", "value": [1, 4] },
+  "params": { "level": 30, "duration_ms": 2000 }
+}
+```
+
+| Field | Type | Range | Notes |
+|---|---|---|---|
+| `params.level` | int | 0–100 | Percent of the brightness each device is set to. 100 ends the dimming. |
+| `params.duration_ms` | int | 0–60000 | Time until the level is reached |
+
+The target is `broadcast`, `groups` or `except`. `except` exists only for
+this kind and takes a list like `groups`. Both lists need at least one
+group. A single device is not possible. A scene with an "all except" that
+spares every group is refused.
+
+> **Older hosts.** A host version without this step does not know the kind.
+> It empties a scene that contains one, and writes that to the file. Before
+> the first fade is saved, the host therefore copies the file to
+> `rl_scenes.before-fade.json`.
 
 ### `sync` — fire armed effects
 
@@ -239,6 +267,7 @@ end-to-end rules per OpCode.
 |---|---|---|
 | `broadcast` | — | `recv3=FFFFFF`, body `groupId=255`. Every device acts. |
 | `groups` | `value` — non-empty list of int group ids in 1..254 | Each id is `recv3=FFFFFF` + body `groupId=id` (group-scoped broadcast at the wire). Length-1 is the common case ("send to one group"). Lists are sorted and de-duplicated on save. |
+| `except` | `value` — non-empty list of int group ids in 1..254 | All groups except these. Only in a [`fade`](#fade-global-fade). |
 | `device` | `value` — 12-char MAC hex (no colons) | Host normalises to upper-case. The wire emission keeps the device's stored `groupId` from the Host repository — `groupId=255` is **not** used as a fallback (see [Single-device pinned rule](broadcast-ruleset.md#single-device-pinned-rule)). |
 
 Group `0` ("Unconfigured") is forbidden as a productive scene
@@ -296,6 +325,7 @@ following keys are recognised:
 | `force_tt0` | `RL_FLAG_FORCE_TT0` | Force transition time 0 (no fade) |
 | `force_reapply` | `RL_FLAG_FORCE_REAPPLY` | Re-apply even if state hasn't changed |
 | `offset_mode` | `RL_FLAG_OFFSET_MODE` | Inside an `offset_group` container the parent's `mode` decides this — setting `offset_mode=False` here on a child is a no-op |
+| `keep_dimming` | `RL_FLAG_KEEP_DIMMING` | The colour does not end the dimming of a global fade. Stored only when `true`. |
 
 `RL_FLAG_POWER_ON` and `RL_FLAG_HAS_BRI` are auto-derived from
 `brightness` and not user-overridable.

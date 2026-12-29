@@ -108,6 +108,7 @@ The ASCII-only constants are below; on USB they appear after the
 | `OPC_GET_RF_CONFIG` | `0x0E` | M2N | same opcode N→M | `[reserved (1)]` → `P_RfConfig` (12 B) | Read-back of a node's current NVS RF settings. The reserved byte MUST be `0`; non-zero is a structurally invalid request (no reply, mirrors the `OPC_GET_CONFIG` unknown-option path). |
 | `OPC_SEAT_COLORS` | `0x0F` | M2N | RESP_NONE | variable (6..21 B) | The seats' colours, sent before a race. Broadcast. |
 | `OPC_TRACK_FX` | `0x10` | M2N | RESP_NONE | `P_TrackFx` (7 B) | Soft overlay in a seat's colour on a range of groups. Broadcast. |
+| `OPC_FADE` | `0x11` | M2N | RESP_NONE | variable (5..22 B) | Dims whole groups to a share of their own brightness, and back. Broadcast. |
 | `OPC_ACK` | `0x7E` | both | — | `ack body` (4 B) | Used as a reply only |
 
 `BODY_MAX` is 22 bytes; `OPC_CONTROL` is the first opcode that
@@ -276,8 +277,10 @@ ts24_le_b0 (1) | ts24_le_b1 (1) | ts24_le_b2 (1) | brightness (1)
   should fire its queued `arm_on_sync` effect. The gateway's `ts24`
   clock is exposed via `EV_TX_DONE` events; the host treats it as
   opaque and just echoes back numbers it has seen.
-* `brightness` — overrides any per-device brightness for this fire.
-  `0` means "use stored brightness".
+* `brightness` — ignored since protocol version 2.2. The gateway repeated
+  the last brightness with every autosync, which also reached groups the
+  brightness was not meant for. Older node firmware still applies it. Use
+  [`OPC_FADE`](#opc_fade-dim-whole-groups-variable-522-b) to dim groups.
 
 ### `P_Config` — configuration body (`OPC_CONFIG` + `OPC_GET_CONFIG`, 5 B fixed)
 
@@ -637,6 +640,42 @@ every style has to be soft; strobes belong to `OPC_INDICATE`.
 
 Reply: **none** (`RESP_NONE`). Always broadcast (`recv3 = FFFFFF`).
 
+### `OPC_FADE` — dim whole groups (variable, 5..22 B)
+
+```
+mode (1) | id (1) | level (1) | durationMs (2, LE) | 0..17 × groupId (1)
+```
+
+| Field | Meaning |
+|---|---|
+| `mode` | `FADE_ONLY = 0`: the listed groups fade; an empty list is malformed. `FADE_EXCEPT = 1`: all groups except the listed ones fade; an empty list means everyone. A node ignores modes it does not know. |
+| `id` | Number of the fade. A node acts on each number once. It forgets the number after 5 s. |
+| `level` | Share of the node's own brightness, 0..255. 0 is dark, 255 ends the dimming. |
+| `durationMs` | Time until the level is reached. The fade starts from the level of that moment. |
+
+The dimming is a stage of its own behind the effect. The brightness the
+node is set to does not change, so `STATUS_REPLY` still reports it, with
+the flag `RL_FLAG_DIMMED`. The level is kept on the node only, and only
+until its next start.
+
+An accepted `OPC_PRESET` or `OPC_CONTROL` ends the dimming within its own
+transition time, unless it carries `RL_FLAG_KEEP_DIMMING`. An armed one
+does so when it fires. Everything else that sets the light ends it as well:
+the buttons on the node, the WLED page, a start block, headless mode and a
+change of the group. An
+[indicator](#p_indicate-status-indicator-overlay-opc_indicate-2-b-fixed)
+is shown at full brightness.
+
+The host sends each fade three times, each time with the duration that is
+left. If the exceptions do not fit into one packet, it lists the other
+groups instead, because two `FADE_EXCEPT` packets would contradict each
+other.
+
+Reply: **none** (`RESP_NONE`). Always broadcast (`recv3 = FFFFFF`). A
+gateway whose firmware does not know the message does not send it, and the
+host reports the fade as failed. A node whose firmware does not know it
+stays at its brightness.
+
 ### Other bodies
 
 `get_devices`, `set_group`, `status`, `stream`, `ack` body layouts
@@ -647,8 +686,9 @@ via `build_*_body` and the matching parsers in
 
 ## Flags byte
 
-Six user-intent flags share the same byte across `OPC_PRESET` and
-`OPC_CONTROL` (and the persisted form on RL presets):
+Seven user-intent flags share the same byte across `OPC_PRESET` and
+`OPC_CONTROL`. The first six are also persisted in RL presets. The last
+bit is only used in `STATUS_REPLY`:
 
 | Bit | Constant | Meaning |
 |---|---:|---|
@@ -658,6 +698,8 @@ Six user-intent flags share the same byte across `OPC_PRESET` and
 | 3 | `RL_FLAG_FORCE_TT0` | Force transition time 0 (no fade) |
 | 4 | `RL_FLAG_FORCE_REAPPLY` | Re-apply even if state hasn't changed |
 | 5 | `RL_FLAG_OFFSET_MODE` | Use the device's stored offset (gates participation) |
+| 6 | `RL_FLAG_KEEP_DIMMING` | Do not end the dimming of an [`OPC_FADE`](#opc_fade-dim-whole-groups-variable-522-b) |
+| 7 | `RL_FLAG_DIMMED` | `STATUS_REPLY` only: the node is dimmed by an `OPC_FADE` |
 
 Construction is always via
 [`racelink/domain/flags.py::build_flags_byte`](../racelink/domain/flags.py)
@@ -926,7 +968,7 @@ The host reads this rule to decide whether `send_*_and_wait` is
 applicable. Possible response policies:
 
 * `RESP_NONE` — fire and forget (broadcasts; `OPC_SYNC`; `OPC_OFFSET`;
-  `OPC_SEAT_COLORS`; `OPC_TRACK_FX`).
+  `OPC_SEAT_COLORS`; `OPC_TRACK_FX`; `OPC_FADE`).
 * `RESP_ACK` — receiver replies with `OPC_ACK` (most M2N unicasts).
 * `RESP_SPECIFIC` — receiver replies with a specific opcode (e.g.
   `OPC_DEVICES` → `IDENTIFY_REPLY`).
@@ -941,7 +983,7 @@ rule to populate the right `PendingMatcher` field
 
 ```
 PROTO_VER_MAJOR = 2
-PROTO_VER_MINOR = 1
+PROTO_VER_MINOR = 2
 ```
 
 Defined in `racelink_proto.h`. Bump `MINOR` for backward-compatible
@@ -951,7 +993,8 @@ test (`tests/test_proto_header_drift.py`) catches accidental
 divergence; intentional changes still need a coordinated commit
 across all three repos (Host, Gateway, WLED).
 
-Version 2.1 covers `OPC_SEAT_COLORS` and `OPC_TRACK_FX` and also the
+Version 2.2 adds `OPC_FADE` and the flags `RL_FLAG_KEEP_DIMMING` and
+`RL_FLAG_DIMMED`. Version 2.1 covers `OPC_SEAT_COLORS` and `OPC_TRACK_FX` and also the
 opcodes that were added earlier without raising `MINOR`. `MINOR` is not
 sent over the air: a node reports only `MAJOR`, in the `fw` field of
 `IDENTIFY_REPLY`.

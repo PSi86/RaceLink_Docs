@@ -47,7 +47,8 @@ Click **Discover** in the menu band.
   to re-poll it, or **All groups** to sweep every known group
   sequentially.
 * **Add discovered to** — the group newly-found devices are assigned
-  to (default `0: Unconfigured` — you'll move them later).
+  to (default `0: Unconfigured` — you'll move them later). With the
+  default, devices the host already knows get their stored group back.
 * **New Group (optional)** — name a group to create and drop the
   discovered devices straight into it.
 
@@ -122,17 +123,22 @@ closing it:
 
 ### Re-sync group config
 
-After devices are in real groups, **Re-sync group config** in the menu
-band re-broadcasts every device's stored group assignment to the
-network — the recovery action when nodes were reflashed or moved and
-their in-radio state drifted from the host's view.
+A device does not keep its group when it is switched off. The host gives it
+back on its own: when the device is switched on, and for devices that were
+switched on earlier, when the host starts or a gateway is connected.
+
+**Re-sync group config** in the menu band sends every device its stored
+group again. Use it when a device reacts to the wrong group, and after
+deleting or reordering groups while devices were switched on: the groups
+get new numbers, and the devices learn them only this way or at their next
+start.
 
 ![Re-sync group config dialog — explainer, "Skip offline devices" toggle, Close / Re-sync](../assets/screenshots/dialog_resync_groups.png)
 
 Online devices ACK in ~300 ms; offline devices time out at ~4.7 s
-each unless you tick **Skip offline devices** (skipped devices
-auto-resync on their next identify/status reply when they come back
-online). Leave it unchecked to push to every known device now.
+each unless you tick **Skip offline devices**. A skipped device gets its
+group at its next start; one that was only out of reach keeps its old
+group. Leave it unchecked to push to every known device now.
 
 ### Devices that won't auto-pair — Pair Assistant
 

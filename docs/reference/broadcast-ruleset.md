@@ -71,6 +71,7 @@ table is in [Per-opcode rules](#per-opcode-rules) below.
 | `OPC_OFFSET` (0x09) | accept broadcast or unicast | `groupMatch` applied | `RESP_NONE` | Stored as `pendingChange`; materialises on next CONTROL/PRESET when the gate aligns. |
 | `OPC_SEAT_COLORS` (0x0F) | accept broadcast or unicast (Host always broadcasts) | none — no `groupId` byte in body | `RESP_NONE` | Every node keeps the seats' colours. |
 | `OPC_TRACK_FX` (0x10) | accept broadcast or unicast (Host always broadcasts) | **range** `fromGroup..toGroup` instead of `groupMatch` | `RESP_NONE` | See [Designed-in special cases](#designed-in-special-cases). |
+| `OPC_FADE` (0x11) | accept broadcast or unicast (Host always broadcasts) | **list** of group ids, "only" or "all except" | `RESP_NONE` | See [OPC_FADE](#opc-fade-a-list-of-groups). |
 
 ## Combined accept matrix (`PRESET` / `CONTROL` / `OFFSET`) { #combined-accept-matrix }
 
@@ -159,6 +160,16 @@ as an end matches no device.
 If the groups an effect should reach are not consecutive, the Host sends
 one packet per run of consecutive ids. A group that is in use but not
 meant never lies inside a range.
+
+### OPC_FADE — a list of groups { #opc-fade-a-list-of-groups }
+
+A fade carries the group ids it is about, together with the choice "only
+these" or "all except these". A node compares the list with its own group.
+It stores no setting for it, so a node and the host can never disagree
+about who takes part.
+
+"All groups" is "all except" with an empty list. It reaches group 0
+(Unconfigured) as well.
 
 ### Single-device PRESET / CONTROL / OFFSET pinned rule { #single-device-pinned-rule }
 
