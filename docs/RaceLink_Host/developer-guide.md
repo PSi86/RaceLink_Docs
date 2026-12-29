@@ -708,25 +708,24 @@ under `ParsePaletteColorRuleTests`.
 
 ### When to regenerate
 
-- You bumped the bundled WLED firmware (the checkout under `../WLED LoRa/WLED`).
+- The node firmware moves to another WLED version (`wled_source.json` in RaceLink_WLED).
 - A WLED contributor added/renamed/removed an effect (changes `FX.h` + `FX.cpp`).
 - A WLED contributor added/renamed/removed a built-in palette (changes `FX_fcn.cpp`).
 - A WLED contributor reshaped `updateSelectedPalette()` (changes the JS rule).
 
 ### How
 
-1. Make sure the WLED checkout path matches what the generator expects.
-   The default points at a maintainer-local path; always pass
-   `--wled <path>` to override, pointing at the root of your
-   `RaceLink_WLED` checkout (the directory containing `wled00/`).
-2. Run the generator:
+1. Check out WLED at the version named in `wled_source.json` of
+   RaceLink_WLED.
+2. Run the generator with the path of that checkout, the directory
+   containing `wled00/`. The default points at a maintainer-local path:
    ```
-   py gen_wled_metadata.py
+   py gen_wled_metadata.py --wled <path>
    ```
    It prints one line per output file, e.g.:
    ```
-   Wrote racelink\domain\wled_effects.py (188 effects)
-   Wrote racelink\domain\wled_palettes.py (72 palettes)
+   Wrote racelink\domain\wled_effects.py (220 effects)
+   Wrote racelink\domain\wled_palettes.py (73 palettes)
    Wrote racelink\domain\wled_palette_color_rules.py (palette-color rule: ...)
    ```
    If any source-file shape check fails the script aborts with

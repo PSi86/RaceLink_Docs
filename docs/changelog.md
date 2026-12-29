@@ -43,6 +43,10 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   [the four cases](RaceLink_Host/multi-network.md#setup-change-assistant).
 
 ### Added
+- **More effects in the effect list.** Morse Code, Xmas Twinkle, Analog Clock 2D
+  and the palette Fireworks came with WLED 16.1.0. 29 others have been in the
+  firmware for long but were missing in the list, for example Theater Rainbow,
+  Chase 2, Running Dual, Fairy and Rolling Balls.
 - **RotorHazard shows when an event action has failed,** with the reason. See
   [When an action fails](RaceLink_RH_Plugin/operator-setup.md#when-an-action-fails).
 - **The device table shows "dimmed?"** while the host does not know whether a
@@ -58,6 +62,9 @@ release is grouped into **Added** / **Changed** / **Fixed** /
   devices of the group's network now, creates one new group for every network,
   saves the result, and says what has become of the devices. See
   [Discover Devices in the panel](RaceLink_RH_Plugin/operator-setup.md#discover-devices-in-the-panel).
+- **No device misses a command because it is still answering.** A device about
+  to answer a status query or a search hears nothing, about half a second. The
+  next command waits for the answers now.
 - **The 3.7″ start block draws every picture in full.** It used to draw only the
   difference to the previous one, and the result was not clean. A picture takes
   about three seconds now. Needs new firmware on the start block.
