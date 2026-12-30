@@ -215,6 +215,8 @@ with the new host. What needs new firmware on a device says so.
 
 **Start blocks**
 
+- **Umlauts and accents in a pilot's name no longer leave gaps.** *Jörg* was
+  shown as `J RG`; now it is `JOERG`, and *André* is `ANDRE`.
 - **A heat change no longer blocks the radio when the start blocks are
   switched off.** Every message was sent three times, and one heat change
   could take 29 s. It is now sent once if no start block is online.

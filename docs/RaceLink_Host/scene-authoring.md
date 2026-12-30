@@ -118,7 +118,12 @@ dialog](firmware-updates.md#wled-presets).
 ![Startblock Control action — fn_key dropdown and a group target picker](../assets/screenshots/scene_action_startblock.png)
 
 Sends a starting-block function (`fn_key`) to the targeted
-starting-block group(s).
+starting-block group(s): the pilots of the current heat, each with name and
+channel.
+
+The display has the letters A to Z, digits, space and `_ - . +`. Umlauts are
+spelled out, other letters lose their accents: *Jörg* is shown as `JOERG`,
+*André* as `ANDRE`. Any other sign becomes a space.
 
 When the target is a **group**, the host streams the pilot-slot data
 efficiently: it reads each startblock device's *number of slots* / *first

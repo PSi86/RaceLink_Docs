@@ -880,7 +880,8 @@ Before opening a PR:
 
 1. `py -m pytest -q` — full suite must pass.
 2. `npm test` and `npm run build` in `frontend/` if you touched the page.
-   Commit the result in `racelink/static/dist/` with it.
+   Commit the result in `racelink/static/dist/` with it, a release ships it as
+   it is. `tests/test_page_is_built.py` fails if it is not that of the sources.
 3. `py -m pytest tests/test_no_german_in_ui.py` — confirms no
    accidental German strings in operator-facing UI.
 4. `py -m pytest tests/test_proto_header_drift.py` — if you
