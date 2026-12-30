@@ -173,10 +173,10 @@ If the group gets another number or is deleted, see
 
 | Component | Version | With an older version |
 |---|---|---|
-| This plugin | newer than v0.2.19 | The panel is missing. |
-| RaceLink_Host | newer than v0.1.9 | The panel is missing. |
-| Gateway firmware | newer than v0.1.10 | RotorHazard shows once that the gateway did not answer. No tints. Only the gateways of the start/finish group are asked. |
-| Node firmware (RaceLink_WLED) | newer than v0.1.14 | This device does not light up. |
+| This plugin | 1.0.0 or newer | The panel is missing. |
+| RaceLink_Host | 1.0.0 or newer | The panel is missing. |
+| Gateway firmware | 1.0.0 or newer | RotorHazard shows once that the gateway did not answer. No tints. Only the gateways of the start/finish group are asked. |
+| Node firmware (RaceLink_WLED) | 1.0.0 or newer | This device does not light up. |
 
 An [Ethernet network](../RaceLink_Host/ethernet-networks.md) has no
 gateway and only needs the host and the nodes.
@@ -336,7 +336,7 @@ RotorHazard shows a message that names what stopped working:
   follow their group into it. A setting whose group is not part of it stops
   like after a deletion and **is back as soon as that group is back**, unless
   you have chosen another group since. This needs a snapshot made with
-  RaceLink_Host newer than v0.1.9; for an older one the plugin goes by the
+  RaceLink_Host 1.0.0 or newer; for an older one the plugin goes by the
   names of the groups.
 * **Reload an open settings page of RotorHazard.** It gets the new numbers
   at once, but keeps the old names in its lists until you reload it.

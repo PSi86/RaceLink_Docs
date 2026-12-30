@@ -15,7 +15,7 @@ The dependency-format decision for `custom_plugins/racelink_rh_plugin/manifest.j
 - RotorHazard-specific plugin bootstrap and RH bridges under `custom_plugins/racelink_rh_plugin/plugin`
 - Plugin manifest for RotorHazard and RHFest validation
 - Development tooling based on [uv] and [pre-commit]
-- `uv` dependency on the immutable `racelink-host` GitHub release wheel for the repo-pinned development baseline `0.1.3`
+- `uv` dependency on the immutable `racelink-host` GitHub release wheel for the development baseline named in `build/deps.json`
 
 ## Distribution
 
@@ -49,7 +49,7 @@ You need the following tools:
 ### Installation
 
 1. Clone the repository
-2. Install the project dependencies with `uv`. This creates a virtual environment and installs the repo-pinned `racelink-host` wheel from the matching `RaceLink_Host` GitHub release for development baseline `0.1.0`.
+2. Install the project dependencies with `uv`. This creates a virtual environment and installs the repo-pinned `racelink-host` wheel from the matching `RaceLink_Host` GitHub release for the development baseline named in `build/deps.json`.
 
 ```bash
 uv sync

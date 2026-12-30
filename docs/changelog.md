@@ -14,7 +14,13 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 > in the maintainer-internal engineering ledger and never reaches
 > this file.
 
-## Unreleased — Races first, a new search, and groups that keep their numbers
+## Unreleased — RaceLink 1.0.0: races first, a new search, and groups that keep their numbers
+
+**All parts have the same version now: 1.0.0** for the host, the RotorHazard
+plugin, the gateway and the node firmware. Before, each counted on its own; the
+last versions of that time are host 0.1.9, plugin 0.2.19, gateway 0.1.10 and node
+0.1.14. From now on parts with the same first two numbers are made for each other,
+see [Which versions fit together](versioning.md#which-versions-fit-together).
 
 Update the host and the RotorHazard plugin together, then the gateways, then
 the nodes. An older plugin offers free group numbers as a group named
