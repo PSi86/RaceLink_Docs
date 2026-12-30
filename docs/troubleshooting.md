@@ -67,8 +67,9 @@ every start, and every five seconds while a known gateway is missing.
 
 In RotorHazard, choose the receiver by its name under
 `/dev/serial/by-id/`, not as `/dev/ttyACM0`. The numbers can change when
-the computer starts, and then RotorHazard looks for its receiver at a
-gateway. *List Ports* on the *Advanced Settings* page shows the names.
+the computer starts or a device is plugged in again, and then
+RotorHazard looks for its receiver at a gateway. The name stays the
+same in every USB socket. *List Ports* on the *Advanced Settings* page shows the names.
 
 ## Discovery / device list
 
