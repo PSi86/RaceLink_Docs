@@ -287,6 +287,10 @@ RotorHazard shows a message that names the action and the reason, for example
 only after the action has worked in between, because an event can fire many
 times in a race. The host's log has every failure.
 
+A start block that does not confirm the pilots' names counts as a failure too,
+for example *RaceLink: action startblock_control failed, no confirmation from the
+start block for slot 1*. Check whether it is switched on and in reach.
+
 ---
 
 ## When groups get other numbers

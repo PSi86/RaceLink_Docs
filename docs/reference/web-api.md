@@ -594,7 +594,13 @@ a follow-up `OPC_GET_CONFIG` after the write.
 ### `POST /api/specials/action`
 
 Trigger a one-shot per-device action (e.g. a startblock identify
-beep). Synchronous; ACK is not awaited inside the route.
+beep). Synchronous.
+
+`startblock_control` waits for the start block and returns details as `result`.
+Their field `problem` is `null`, or says why the pilots are not shown, for example
+`"no confirmation from the start block for slot 1"`. `ok` is `true` in both cases:
+the message was sent. `wled_reset_overrides` waits for the answer too, and ends
+with an error without one. Presets are sent without waiting, they have no answer.
 
 **Request body**:
 ```jsonc

@@ -223,6 +223,9 @@ with the new host. What needs new firmware on a device says so.
 
 - **Umlauts and accents in a pilot's name no longer leave gaps.** *Jörg* was
   shown as `J RG`; now it is `JOERG`, and *André* is `ANDRE`.
+- **A start block that has not confirmed the pilots is reported,** with the slot:
+  in the scene editor, in Device Options, and by the event action in
+  RotorHazard. All three showed a success. A scene goes on in this case.
 - **A heat change no longer blocks the radio when the start blocks are
   switched off.** Every message was sent three times, and one heat change
   could take 29 s. It is now sent once if no start block is online.
