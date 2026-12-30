@@ -798,7 +798,7 @@ send.
 | `TX_REJECT_TXPENDING` | `0x01` | Gateway already transmitting (single-slot scheduler busy) |
 | `TX_REJECT_OVERSIZE` | `0x02` | Body exceeded `sizeof(rl.txBuf)` |
 | `TX_REJECT_ZEROLEN` | `0x03` | Body empty / zero-length (host-side framing bug) |
-| `TX_REJECT_UNKNOWN` | `0xFF` | Defence-in-depth fallback |
+| `TX_REJECT_UNKNOWN` | `0xFF` | The gateway has no forwarder for this type (firmware up to v0.1.10 sends no answer instead), or its scheduler gave an unexpected result |
 
 ### Host → Gateway commands (USB-only)
 

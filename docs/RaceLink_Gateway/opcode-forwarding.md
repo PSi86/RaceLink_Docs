@@ -22,23 +22,33 @@ a forwarder case today:
 `OPC_DEVICES`, `OPC_SET_GROUP`, `OPC_STATUS`, `OPC_PRESET`,
 `OPC_CONFIG`, `OPC_GET_CONFIG`, `OPC_RF_CONFIG`, `OPC_GET_RF_CONFIG`,
 `OPC_SYNC`, `OPC_STREAM`, `OPC_CONTROL`, `OPC_OFFSET`, `OPC_HEADLESS`,
-`OPC_INDICATE`, `OPC_SEAT_COLORS`, `OPC_TRACK_FX`.
+`OPC_INDICATE`, `OPC_SEAT_COLORS`, `OPC_TRACK_FX`, `OPC_FADE`.
 
-An opcode **without** a case falls through the switch silently: no LoRa
-transmit, and — critically — **no `EV_TX_DONE` and no
-`EV_TX_REJECTED`** back to the host. The host's send path waits for one
-of those outcome events, so a missing case surfaces as a ~2-second
-*TX outcome timeout* on the host with no other clue. (This is exactly
+An opcode **without** a case is not transmitted. The gateway answers with
+`EV_TX_REJECTED` and the reason `TX_REJECT_UNKNOWN`, so the host knows at
+once. An opcode with a case but a body of the wrong length still gets no
+answer.
+
+**Gateway firmware up to v0.1.10** drops an unknown opcode silently: no LoRa
+transmit, and **no `EV_TX_DONE` and no `EV_TX_REJECTED`** back to the host.
+The host's send path waits for one of those outcome events, so a missing
+case surfaces as a ~2-second *TX outcome timeout* on the host with no other
+clue. (This is exactly
 how the RF-config opcodes regressed before the 2026-05-27 release: the
 opcodes existed in the shared protocol header and the host sent them,
 but the gateway had no forwarder case, so every `OPC_RF_CONFIG` push
 timed out and the node never changed channel.)
 
-The same happens when a new host talks to a gateway with older firmware.
-The host's track effects allow for it: `OPC_SEAT_COLORS`, sent before a
-race, doubles as a test. A gateway that does not answer it gets no
-`OPC_TRACK_FX` until the colours are sent again, so a crossing never waits
-for a timeout.
+The same happens when a new host talks to a gateway with that firmware:
+
+* **Track effects** allow for it: `OPC_SEAT_COLORS`, sent before a race,
+  doubles as a test. A gateway that does not answer it gets no
+  `OPC_TRACK_FX` until the colours are sent again, so a crossing never waits
+  for a timeout. After two races without an answer the host stops asking
+  until the gateway is connected again.
+* **Fades** have no such test. Every `OPC_FADE` waits the 2 seconds, other
+  messages to this gateway wait with it, and the scene step fails with the
+  name of the network.
 
 ## Node → host (N2M): generic forwarding
 
