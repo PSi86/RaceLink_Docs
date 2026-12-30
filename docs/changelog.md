@@ -171,8 +171,10 @@ with the new host. What needs new firmware on a device says so.
 - **A setting for a silent device is given up after 5 s instead of 18 s.**
   The host still tries three times.
 - **Effects that need an LED matrix are no longer offered.** There are 54 of them,
-  for example GEQ, Black Hole and PS Fire. On a strip they show Solid. A preset that
-  holds one keeps it and still shows its name.
+  for example GEQ, Black Hole and PS Fire. On a strip they show Solid. A node with an
+  ESP32-C3 does not have them and plays the next effect in the list. "Binmap" is gone
+  from the list too: WLED has no such effect any more. A preset that holds one of these
+  keeps it and still shows its name.
 - **Scenes with "Stop on first error" now also stop when the gateway did
   not send a message.** This is the default setting. Until now such a
   scene went on with a step missing. Switch the option off for scenes
@@ -223,9 +225,11 @@ with the new host. What needs new firmware on a device says so.
 
 - **Umlauts and accents in a pilot's name no longer leave gaps.** *Jörg* was
   shown as `J RG`; now it is `JOERG`, and *André* is `ANDRE`.
-- **A start block that has not confirmed the pilots is reported,** with the slot:
-  in the scene editor, in Device Options, and by the event action in
+- **A start block that has not confirmed the pilots is reported,** with its name
+  and the slot: in the scene editor, in Device Options, and by the event action in
   RotorHazard. All three showed a success. A scene goes on in this case.
+- **A start block step with the target "Broadcast" reaches all start blocks.** It
+  sent nothing until now.
 - **A heat change no longer blocks the radio when the start blocks are
   switched off.** Every message was sent three times, and one heat change
   could take 29 s. It is now sent once if no start block is online.

@@ -174,7 +174,10 @@ via `OPC_STREAM`.
 }
 ```
 
-`startblock_control` is the only function there is.
+`startblock_control` is the only function there is. With the target `broadcast` it
+goes to every start block in the networks of the scene. The step is `degraded` and
+names each start block that has not confirmed, also one that is switched off; the
+scene goes on.
 
 ### `fade` — global fade
 

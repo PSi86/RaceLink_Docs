@@ -137,8 +137,8 @@ device that doesn't cover the slot never burns the retry budget (a single
 offline member used to stretch a ~1 s update into ~30 s of dead retries).
 If none of them is online, each slot is sent once, without retries.
 
-The step is `degraded` when a start block has not confirmed its slot, and names
-the slot, or when the group has no start block. The scene goes on in both cases,
+*Broadcast* reaches all start blocks. The step is `degraded` when a start block
+has not confirmed its slot, and names the start block and the slot, or when the group has no start block. The scene goes on in both cases,
 also with *Stop on first error*.
 
 Both startblock node boards — the v3 startblock and the Heltec Wireless

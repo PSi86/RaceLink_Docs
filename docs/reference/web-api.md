@@ -598,7 +598,7 @@ beep). Synchronous.
 
 `startblock_control` waits for the start block and returns details as `result`.
 Their field `problem` is `null`, or says why the pilots are not shown, for example
-`"no confirmation from the start block for slot 1"`. `ok` is `true` in both cases:
+`"no confirmation from Start 2 for slot 1"`. `ok` is `true` in both cases:
 the message was sent. `wled_reset_overrides` waits for the answer too, and ends
 with an error without one. Presets are sent without waiting, they have no answer.
 
