@@ -262,6 +262,8 @@ with the new host. What needs new firmware on a device says so.
 - **A setting counts as set only when the device has confirmed it.** The
   Device Options showed a new value as that of the device before it had
   answered, and also when it never did.
+- **A device without a battery no longer appears in the low-battery warning.**
+  It measures an open input, for example 0.8 V on an Ethernet node on USB.
 - **"Forget master MAC" works.** The host sent a number that no device knows.
   The device confirmed it, so the page reported a success. It is released from
   its gateway now, and the next one that finds it gives it its group back. The

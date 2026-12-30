@@ -44,7 +44,7 @@ For full Windows and Linux installation, configuration, and usage instructions, 
 Run the test suite with:
 
 ```bash
-py -3 -m unittest discover -s tests -v
+py -3 scripts/run_tests.py
 ```
 
 Check local package installation with:
@@ -56,6 +56,7 @@ py -3 -m pip install --no-deps --no-build-isolation .
 ## Release artifacts
 
 Run the GitHub Actions release workflow in `.github/workflows/release.yml` from the Actions UI.
+It first runs all tests (`tests.yml`) and stops if one fails, before anything is changed or published.
 
 The workflow accepts:
 

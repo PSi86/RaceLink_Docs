@@ -187,7 +187,9 @@ the host asks all known devices, so it goes away for those in range.
 
 When one or more devices report a low battery, a warning banner
 appears above the table naming the affected nodes. It clears
-automatically once the devices report a healthy level again.
+automatically once the devices report a healthy level again. A device
+that reports less than 3.3 V has no battery connected, it runs on USB or
+Ethernet, and does not count.
 
 ---
 

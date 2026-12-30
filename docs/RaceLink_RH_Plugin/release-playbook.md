@@ -7,13 +7,16 @@ This playbook is the shortest path for maintainers to publish a new `RaceLink_RH
 ## Inputs
 
 - Plugin release version: optional workflow input. If omitted, the workflow increments the manifest patch version.
-- Host development baseline: stored in `build/deps.json` for local development metadata.
+- Host development baseline: stored in `build/deps.json` for local development metadata. A release sets it to the host version it resolved.
 - Host runtime default: latest published `RaceLink_Host` release.
 - Host runtime override: optional workflow input when you need a specific `RaceLink_Host` version for the release.
 
 ## Release Steps
 
 1. Confirm that `RaceLink_Host` has already published the wheel you want to use.
+   If the plugin needs this new host, move the baseline before you push to `main`,
+   otherwise the tests on `main` run with the old host and fail:
+   `py scripts/sync_racelink_host_dependency.py --host-version <version>`, then `uv lock`.
 2. Open GitHub Actions and run `.github/workflows/offline-release.yaml`.
 3. Provide:
    `target_branch`

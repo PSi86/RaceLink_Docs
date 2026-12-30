@@ -878,7 +878,8 @@ sees it immediately.
 
 Before opening a PR:
 
-1. `py -m pytest -q` — full suite must pass.
+1. `py scripts/run_tests.py` — full suite must pass. It runs every test file in
+   a process of its own, a plain `pytest` over all files does not pass.
 2. `npm test` and `npm run build` in `frontend/` if you touched the page.
    Commit the result in `racelink/static/dist/` with it, a release ships it as
    it is. `tests/test_page_is_built.py` fails if it is not that of the sources.

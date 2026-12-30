@@ -23,7 +23,7 @@ gateway and WLED — see [`RaceLink_Host/developer-guide.md`](RaceLink_Host/deve
 
 ```bash
 # All host PRs:
-py -m pytest -q                                           # full suite
+py scripts/run_tests.py                                   # full suite, every file in a process of its own
 py -m pytest tests/test_no_german_in_ui.py                # no DE strings in operator UI
 py -m pytest tests/test_exception_hygiene.py              # every `except Exception` is logged or annotated
 
@@ -34,6 +34,11 @@ py -m pytest tests/test_proto_header_drift.py             # same content everywh
 npm test
 npm run build                                             # commit racelink/static/dist/ with it
 ```
+
+GitHub runs the full suite of the host with Python 3.10 and 3.13 and the tests
+of the page on every pull request. Do not run the full suite with a plain
+`pytest`: some files replace Flask with a stub, which breaks others in the same
+process.
 
 For features the test suite cannot fully cover (frontend behaviour,
 RF interactions), include a manual smoke checklist in your PR
