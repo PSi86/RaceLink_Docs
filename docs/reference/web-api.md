@@ -183,6 +183,7 @@ Returned by `/api/devices` and inside the `master` blob. Source:
   "groupId": 1,
   "group_pending": false,      // true: the node has not confirmed groupId yet
   "foreign_group": null,       // the number the node itself has, if no group here has it
+  "unconfirmed": [],           // of "flags", "effectId", "brightness": sent, not reported by the node since
   "dimmed": false,             // by a global fade; null: not known until the next status
   "flags": 0,
   "configByte": 0,

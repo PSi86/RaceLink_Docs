@@ -141,7 +141,7 @@ This table is the at-a-glance index; open the file for the contract.
 | `discovery_service` | OPC_DEVICES broadcast + reply collection | Web `/api/discover`, task manager |
 | `status_service` | OPC_STATUS poll + reply reconciliation | Web `/api/status`, task manager |
 | `group_restore_service` | Gives devices their group back when a gateway is attached, then asks all known devices of the network for their status | Controller, configuration snapshots |
-| `dimming_watch` | Asks for the status after a fade or a colour, which have no answer, so that `dimmed` in the device list is what the device has reported. Waits until nobody needs the radio, also while a colour waits for its SYNC | TX listener, control and fade service |
+| `dimming_watch` | Asks for the status after a fade or a colour, which have no answer, so that `dimmed` in the device list is what the device has reported. Waits until nobody needs the radio, also while a colour waits for its SYNC. Also tells the page when effect, brightness or flags of a device were sent (`RL_Device.unconfirmed`), without asking the device | TX listener, control and fade service |
 | `config_backup_service` | Snapshots of devices, groups, networks and scenes | Web `/api/state/*` |
 | `stream_service` | OPC_STREAM payload submission | Startblock service |
 | `startblock_service` | Startblock-program payload assembly + dispatch | Web `/api/specials/*`, scene runner |

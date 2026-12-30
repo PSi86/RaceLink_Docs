@@ -166,6 +166,21 @@ SF / BW / SyncWord). Per-row controls:
 Tick rows to select them for the [bulk
 actions](device-setup.md#bulk-actions) (move to group, etc.).
 
+### Values with a question mark
+
+Devices do not answer colours, effects and presets. The columns **Flags**,
+**Effect** and **Bright** show what was sent, with a **?** behind it until the
+device reports its status. The host does not ask for this by itself. **Get
+Status** asks.
+
+The **?** also appears after a device or the host was started. After its start
+the host asks all known devices, so it goes away for those in range.
+
+* An effect with *Arm on SYNC* is shown when the SYNC is sent, not before.
+* A WLED preset leaves the old effect name in the table, because only the
+  device knows which effect the preset has.
+* If a device has missed a message, its status shows what it really does.
+
 ### Low-battery banner
 
 ![Low-battery warning banner above the device table](../assets/screenshots/banner_low_battery.png)

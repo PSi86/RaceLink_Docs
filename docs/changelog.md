@@ -86,6 +86,12 @@ with the new host. What needs new firmware on a device says so.
   [When groups get other numbers](RaceLink_RH_Plugin/operator-setup.md#when-groups-get-other-numbers).
 - **The device table marks devices that have not confirmed their group.**
   They get it as soon as they answer.
+- **The device table marks an effect, a brightness and flags that the device has
+  not confirmed** with a **?**. It showed what was sent as if the device had
+  reported it. An effect that waits for a SYNC is shown after the SYNC, an
+  effect for all groups on every device, and after a start of the host no
+  longer *Solid* for all. See
+  [Values with a question mark](RaceLink_Host/webui-overview.md#values-with-a-question-mark).
 - **The device table shows devices that report a group that does not exist
   here.** They are listed under Unconfigured and can be addressed.
 - **After its start the host asks all known devices for their status,** so the
