@@ -14,6 +14,26 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 > in the maintainer-internal engineering ledger and never reaches
 > this file.
 
+## 2026-12-30 — Host and plugin 1.0.1: RotorHazard receivers on USB are left alone
+
+**Only the host and the RotorHazard plugin have a new version, 1.0.1.** The
+gateways and nodes stay at 1.0.0 and need no update. If you use RotorHazard,
+update the plugin, it brings the new host with it.
+
+### Fixed
+- **The search for gateways no longer writes to RotorHazard receivers on USB.**
+  The host wrote its question into every USB port, also into one that
+  RotorHazard had open: at every start, and every five seconds while a known
+  gateway was missing. It now skips each port that RotorHazard or another program
+  of the same user has open, and says so in the log. This concerns receivers such as
+  an ESP32-C5, which has the same USB identification as some gateways. How to
+  use both on one computer is described in
+  [Troubleshooting](troubleshooting.md#a-rotorhazard-receiver-and-a-gateway-on-the-same-computer).
+- **A gateway port that is set by hand and already in use is refused** with
+  `PORT_BUSY`. Until now the host opened it as well, and two programs shared it.
+- **If no gateway is found, the message names the ports that were not searched**
+  because something else has them open.
+
 ## 2026-12-30 — RaceLink 1.0.0: races first, a new search, and groups that keep their numbers
 
 **All parts have the same version now: 1.0.0** for the host, the RotorHazard
