@@ -139,6 +139,9 @@ If none of them is online, each slot is sent once, without retries.
 
 *Broadcast* reaches all start blocks in the networks of the scene.
 
+Start blocks that are online get their pilots first. The host then waits about a
+second for each slot that only start blocks without a connection show.
+
 The step is `degraded` when a start block has not confirmed its slot, and names
 the start block and the slot. One that is offline is named too. The step is also
 `degraded` when there is no start block. The scene goes on in all these cases,

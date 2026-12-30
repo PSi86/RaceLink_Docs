@@ -56,6 +56,10 @@ with the new host. What needs new firmware on a device says so.
   lap through `POST /api/groups/lap-positions`; there is no control for it
   in the WebUI yet. See
   [Track effects](RaceLink_Host/architecture.md#track-effects).
+- **An event action in RotorHazard does what the page shows.** A field that nobody
+  has changed was shown with its preset value but not used: an action without a
+  chosen group or scene did nothing. **Check your event actions after the update:**
+  one that did nothing until now works with the values it shows.
 - **RotorHazard shows when an event action has failed,** with the reason. See
   [When an action fails](RaceLink_RH_Plugin/operator-setup.md#when-an-action-fails).
 
@@ -234,6 +238,14 @@ with the new host. What needs new firmware on a device says so.
   RotorHazard. All three showed a success. A scene goes on in this case.
 - **A start block step with the target "Broadcast" reaches all start blocks.** It
   sent nothing until now.
+- **The event action for start blocks has the entry "All start blocks",** and it is
+  the one a new action uses. RotorHazard showed the first group instead, while the
+  pilots went to all start blocks. If several of them show the same slot, all get
+  the pilot now; without a chosen group it was only the first one.
+- **A start block that is switched off no longer delays the others.** They get
+  their pilots first.
+- **RotorHazard names every start block that does not confirm.** One that was off
+  hid the next one that failed.
 - **A heat change no longer blocks the radio when the start blocks are
   switched off.** Every message was sent three times, and one heat change
   could take 29 s. It is now sent once if no start block is online.

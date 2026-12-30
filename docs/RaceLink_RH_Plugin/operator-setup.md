@@ -265,6 +265,20 @@ actions), `DEVICE_MEMBERSHIP`, and `PRESETS` scope events.
 Use case: "On `HEAT_ADVANCE`, send the startblock 'next-heat'
 program to all `STARTBLOCK`-capable devices in 'Start Line'."
 
+#### Pilots on the start blocks { #pilots-on-the-start-blocks }
+
+*Startblock Control by Group* on the event *Heat Change* shows the pilots of the
+new heat. One action is enough:
+
+* **All start blocks** is the first entry and what a new action does. It reaches
+  the start blocks of all groups and networks.
+* **A group** reaches the start blocks of this group only.
+
+Either way each pilot is sent once per network, also when several start blocks
+show the same slot. Start blocks that are switched on come first. For one that is
+switched off the host waits about a second per slot, so take it out of the group,
+or delete it, if it stays away.
+
 ### `rl_scene_action` — RaceLink Scene
 
 Picks a saved scene and runs it.
@@ -280,16 +294,24 @@ This is how multi-action choreographies get bound to events:
 author the scene in the WebUI, then bind it to the event in
 RotorHazard.
 
+### Fields you have not changed
+
+An action uses what the page shows. RotorHazard saves a field of an action only
+once you change it, and shows the preset value until then: usually the first
+entry of the list. The plugin uses the same value.
+
 ### When an action fails
 
 RotorHazard shows a message that names the action and the reason, for example
-*RaceLink: scene 'start' failed, step 2: send_failed*. It comes once, and again
-only after the action has worked in between, because an event can fire many
-times in a race. The host's log has every failure.
+*RaceLink: scene 'start' failed, step 2: send_failed*. The same reason comes
+once, and again only after the action has worked in between, because an event can
+fire many times in a race. The host's log has every failure.
 
-A start block that does not confirm the pilots' names counts as a failure too,
-for example *RaceLink: action startblock_control failed, no confirmation from
-Start 2 for slot 1*. Check whether that start block is switched on and in reach.
+A start block that does not confirm the pilots' names is named, with its slots:
+*RaceLink: the pilots are not confirmed by start block Start 2 (slot 1). Is it
+switched on and in reach? Shown once, until it confirms again.* The others have
+their pilots. Each start block has its own message, so one that is off all day
+does not hide the next one.
 
 ---
 
