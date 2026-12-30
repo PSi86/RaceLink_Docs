@@ -168,6 +168,10 @@ with the new host. What needs new firmware on a device says so.
   wait. The dialogs for re-syncing, group numbers, moving
   groups and radio settings show the same. See
   [the progress display](RaceLink_Host/webui-overview.md#what-the-host-is-doing-the-progress-display).
+- **A device stays online when its settings are read.** After *Device Options* had been
+  opened, a device was shown as offline until its next status, and a new group was
+  not sent to it. A device is now offline when it has left a message unanswered, not
+  while the host waits for the answer.
 - **A setting for a silent device is given up after 5 s instead of 18 s.**
   The host still tries three times.
 - **Effects that need an LED matrix are no longer offered.** There are 54 of them,
