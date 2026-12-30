@@ -11,9 +11,9 @@ source see [`README.md`](README.md).
 
 ## What you need
 
-* A flashed RaceLink Gateway dongle (`DEV_TYPE_STR="RaceLink_Gateway_v4"`
-  for the current build; older device-type strings work as long as
-  the wire-protocol version matches).
+* A flashed RaceLink Gateway dongle. The first two numbers of its firmware
+  version should be those of the host, see
+  [Which versions fit together](../versioning.md#which-versions-fit-together).
 * A USB cable connecting the gateway to the host machine.
 * A running RaceLink host — either standalone
   (`racelink-standalone`) or RotorHazard with the

@@ -133,9 +133,9 @@ for the wire-level rules.
 A good PR description includes:
 
 * **What changed and why.** Two sentences are usually enough.
-* **Wire-format impact.** "No wire change" / "Adds opcode X (bumped
-  `PROTO_VER_MINOR`)" / "Reshapes struct Y (bumped
-  `PROTO_VER_MAJOR`)".
+* **Wire-format impact.** "No wire change" / "Adds opcode X" / "Reshapes
+  struct Y, older firmware cannot follow". The last two decide about the
+  [next version](versioning.md#when-to-bump-what).
 * **Test impact.** New tests added; tests modified; manual smoke
   steps if needed.
 * **Audit-trail note.** If the change is significant, the maintainer

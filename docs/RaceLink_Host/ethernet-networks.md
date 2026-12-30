@@ -128,7 +128,7 @@ medium changes.
   `-D RACELINK_ETH_DHCP=0` to force static.
 
 The firmware reuses `racelink_proto.h` unchanged, so the wire opcodes are
-identical to RF — there is no Ethernet-specific protocol version. The
+identical to RF. The
 WLED web UI shows the live Ethernet link / IP and UDP port in place of
 the LoRa radio-status and RF-config fields (the W5500 pin map now lives in
 the usermod settings rather than a read-only info row).

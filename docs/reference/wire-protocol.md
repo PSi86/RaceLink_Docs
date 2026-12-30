@@ -277,7 +277,7 @@ ts24_le_b0 (1) | ts24_le_b1 (1) | ts24_le_b2 (1) | brightness (1)
   should fire its queued `arm_on_sync` effect. The gateway's `ts24`
   clock is exposed via `EV_TX_DONE` events; the host treats it as
   opaque and just echoes back numbers it has seen.
-* `brightness` — ignored since protocol version 2.2. The gateway repeated
+* `brightness` — ignored since RaceLink_WLED 1.0.0. The gateway repeated
   the last brightness with every autosync, which also reached groups the
   brightness was not meant for. Older node firmware still applies it. Use
   [`OPC_FADE`](#opc_fade-dim-whole-groups-variable-522-b) to dim groups.
@@ -737,7 +737,7 @@ two new events for the synchronous-send contract:
 | `EV_STATE_CHANGED` | `0xF1` | `[state_byte, [metadata]]` | Gateway's internal state machine transitioned (see *Gateway state machine* below) |
 | `EV_TX_DONE` | `0xF3` | `last_len` (uint8) | Outcome event: a host-initiated frame completed transmission |
 | `EV_TX_REJECTED` | `0xF4` | `[type_full, reason_byte]` | Outcome event: the gateway refused a host-initiated send (see *Reason codes* below) |
-| `EV_STATE_REPORT` | `0xF5` | `[state_byte, [metadata]]` | Reply to `GW_CMD_STATE_REQUEST`; same body shape as `EV_STATE_CHANGED` |
+| `EV_STATE_REPORT` | `0xF5` | `[state_byte, min_ms (uint16 LE), version (3)]` | Reply to `GW_CMD_STATE_REQUEST`. `min_ms` is 0 unless the state is `RX_WINDOW`; `version` is the release of the gateway, 1, 0, 0 for 1.0.0. Gateways before 1.0.0 send the body of `EV_STATE_CHANGED`, without a version |
 | `EV_RF_CHANGED` | `0xF6` | `[reason, P_RfConfig (12)]` | Reply to `GW_CMD_SET_RF_CONFIG` / `GW_CMD_GET_RF_CONFIG`. The gateway also emits this ~100 ms BEFORE rebooting on a persist-mode `SET` so the host still catches it. See `P_RfConfig` body section above. |
 
 Retired (do not use, byte values reused):
@@ -870,7 +870,8 @@ Used at:
 
 * **Startup**: pill seeds from the reply (otherwise it sits in
   `UNKNOWN` until the next spontaneous transition).
-* **After USB reconnect**: re-syncs the host mirror.
+* **After USB reconnect**: re-syncs the host mirror. The reply also names the
+  release of the gateway, so the host knows it after a firmware update, too.
 * **Operator request**: the master-pill `↻` button calls
   `POST /api/gateway/query-state`.
 * **Internal recovery**: after a `_send_m2n` `TIMEOUT` outcome, a
@@ -1005,23 +1006,23 @@ rule to populate the right `PendingMatcher` field
 
 ## Versioning
 
-```
-PROTO_VER_MAJOR = 2
-PROTO_VER_MINOR = 2
-```
+The protocol has no version of its own. Host, gateway and nodes fit
+together if the first two numbers of their release versions are the same,
+see [Which versions fit together](../versioning.md#which-versions-fit-together).
+The host compares them and shows what does not fit. It never refuses a
+device because of its version.
 
-Defined in `racelink_proto.h`. Bump `MINOR` for backward-compatible
-additions (new opcodes, new optional flag bits); bump `MAJOR` for
-breaking changes (struct reshapes, opcode reuses). The proto-drift
-test (`tests/test_proto_header_drift.py`) catches accidental
-divergence; intentional changes still need a coordinated commit
+* **A node** reports the first two numbers in the byte `fw` of
+  `IDENTIFY_REPLY`: `first << 5 | second`, 32 for 1.0. This leaves room up to
+  7.31. Nodes before 1.0.0 send 2.
+* **A gateway** reports all three numbers in
+  [`EV_STATE_REPORT`](#state-queries-gw_cmd_state_request-ev_state_report).
+
+A change of the wire format is a new second number, one that older parts
+cannot follow is a new first number. The proto-drift test
+(`tests/test_proto_header_drift.py`) catches accidental divergence of
+`racelink_proto.h`; intentional changes still need a coordinated commit
 across all three repos (Host, Gateway, WLED).
-
-Version 2.2 adds `OPC_FADE` and the flags `RL_FLAG_KEEP_DIMMING` and
-`RL_FLAG_DIMMED`. Version 2.1 covers `OPC_SEAT_COLORS` and `OPC_TRACK_FX` and also the
-opcodes that were added earlier without raising `MINOR`. `MINOR` is not
-sent over the air: a node reports only `MAJOR`, in the `fw` field of
-`IDENTIFY_REPLY`.
 
 ## Where things live in code
 

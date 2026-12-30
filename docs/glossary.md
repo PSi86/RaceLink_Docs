@@ -574,7 +574,8 @@ successful transmit, `EV_TX_REJECTED` (with a reason byte —
 
 Transition event (`STATE_CHANGED`) and reply to a manual query
 (`STATE_REPORT`). Both carry the gateway's state byte and any state
-metadata. The host's master pill mirrors this state byte 1:1.
+metadata, the reply also the release of the gateway. The host's master pill
+mirrors this state byte 1:1.
 
 ### Response policy (`RESP_*`)
 

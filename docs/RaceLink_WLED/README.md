@@ -226,10 +226,10 @@ That workflow:
 
 Release versioning follows the same pattern used by `RaceLink_Host` and `RaceLink_RH_Plugin`:
 
-- `version.json` is the canonical source of the RaceLink_WLED release version
+- `version.json` is the canonical source of the RaceLink_WLED release version. `scripts/bump_release_version.py` writes it into `racelink_version.h`, which the firmware reports to the host and shows on its info page
 - the workflow accepts an optional `version` override
 - if `version` is empty, the workflow increments the current patch version automatically
-- the workflow commits `version.json`, creates the `v<version>` tag, pushes the selected branch and tag, and then publishes the GitHub release
+- the workflow commits both files, creates the `v<version>` tag, pushes the selected branch and tag, and then publishes the GitHub release
 
 ### Manual release flow
 

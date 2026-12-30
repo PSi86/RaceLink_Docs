@@ -7,10 +7,11 @@ Each repository stores its own number:
 * `racelink-host` — Python wheel, version exposed as
   `racelink.__version__` and via `racelink-host-version`.
 * `RaceLink_Gateway` — ESP32-S3 firmware. Version stored in
-  `version.json` and part of the file names of a release.
+  `version.json`, part of the file names of a release and reported to the
+  host.
 * `RaceLink_WLED` — WLED usermod + build profiles. Version stored
-  in `version.json` and part of the file names; firmware artefacts
-  published per profile.
+  in `version.json`, part of the file names and reported to the host;
+  firmware artefacts published per profile.
 * `RaceLink_RH_Plugin` — RotorHazard plugin. Plugin version stored in
   `custom_plugins/racelink_rh_plugin/manifest.json`; the embedded
   host wheel is pinned per release.
@@ -36,22 +37,11 @@ The web flasher and the website carry the same first two numbers in their
 `package.json`. They have no releases, and neither does this documentation:
 what is on their `main` is published.
 
-## Wire-protocol version
+## The wire protocol has no version of its own
 
-The wire format carries a separate, **wire-only** version pair in
-`racelink_proto.h`:
-
-```c
-PROTO_VER_MAJOR = 2
-PROTO_VER_MINOR = 2
-```
-
-Bump rules:
-
-* **Bump `MINOR`** for backward-compatible additions: a new opcode
-  whose absence is harmless, a new optional flag bit, etc.
-* **Bump `MAJOR`** for breaking changes: a struct reshape, an opcode
-  reused with new semantics, etc.
+Until 1.0.0 `racelink_proto.h` had a version pair, 2.0 at last in a release.
+Nothing compared it. Since the first two numbers of the releases say what fits
+together, it is gone.
 
 `racelink_proto.h` belongs to `RaceLink_Host`. `RaceLink_Gateway` and
 `RaceLink_WLED` carry a copy with the same content. A protocol change
@@ -62,18 +52,17 @@ list and the test that compares them.
 
 ## Cross-component compatibility
 
-No part checks the release version of another one. What two parts
-understand of each other is decided at the wire-protocol layer: a host
-targeting `PROTO_VER_MAJOR=2` interoperates with any gateway/WLED that also
-targets `PROTO_VER_MAJOR=2`. The protocol version is not the release
-version, RaceLink 1.0.0 speaks protocol 2.2.
+The host compares the first two numbers of its own version with those of every
+gateway and node and marks the ones that do not fit, see
+[Firmware versions](RaceLink_Host/webui-overview.md#firmware-versions). It only
+says so. A device that does not fit can still be used and updated.
 
 A practical rule of thumb:
 
 | Direction | Compatibility expectation |
 |---|---|
-| Host ↔ Gateway | Major-version-aligned. `OPC_SYNC` extends from 4 → 5 bytes; older gateways accept the 5 B form, but a node flashed with old firmware rejects the trailing flags byte. **Synchronised rollout required** for the 5-byte SYNC form. |
-| Host ↔ WLED node | Major-version-aligned. Older nodes silently drop unknown opcodes; new opcodes on a host running an old node fleet are no-ops. |
+| Host ↔ Gateway | Same first two numbers. `OPC_SYNC` extends from 4 → 5 bytes; older gateways accept the 5 B form, but a node flashed with old firmware rejects the trailing flags byte. **Synchronised rollout required** for the 5-byte SYNC form. |
+| Host ↔ WLED node | Same first two numbers. Older nodes silently drop unknown opcodes; new opcodes on a host running an old node fleet are no-ops. |
 | Gateway ↔ WLED node | Same. |
 | Host ↔ RH plugin | Plugin imports `racelink-host` as a package; the plugin manifest pins an immutable host wheel. A new host reaches users of the plugin only with a new plugin release. |
 
@@ -106,10 +95,14 @@ For a common version enter the same number in all four.
 
 ## Gateway / firmware version reporting
 
-Gateways and nodes do not report their release version yet. The column *FW* of
-the device table shows the first number of the wire protocol, 2 for every
-device. Which release is on a device is known only from the file it was flashed
-with.
+* **Nodes** report the first two numbers with every answer to a search and
+  after every start, and show the whole version on their WLED info page as
+  *RaceLink Version*.
+* **Gateways** report the whole version after every connect.
+* Devices before 1.0.0 report no release. The host recognises them and shows
+  *before 1.0*.
+
+Besides the version:
 
 * The **gateway** identifies itself via `GW_CMD_IDENTIFY` (a
   USB-only command); the reply carries an identity string with the
@@ -125,8 +118,8 @@ with.
 
 | Change | Bump |
 |---|---|
-| Add a new opcode (backward compatible) | `PROTO_VER_MINOR` + the next second number in all four repositories; coordinated PR across the three repos that carry the protocol |
-| Reshape a struct or reuse an opcode value | `PROTO_VER_MAJOR` + the next first number in all four repositories, released together |
+| Add a new opcode (backward compatible) | the next second number in all four repositories; coordinated PR across the three repos that carry the protocol |
+| Reshape a struct or reuse an opcode value | the next first number in all four repositories, released together |
 | Add a feature that needs new versions of several parts | the next second number in all four repositories |
 | Add a host-only feature (no wire change) | host patch version |
 | Fix a host-only bug | host patch version |

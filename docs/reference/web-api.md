@@ -163,9 +163,24 @@ Source: `MasterState.snapshot()` in
   "state_metadata_ms": 0,
   "last_event": "CONTROL_SENT",
   "last_event_ts": 1714498220.13,
-  "last_error": null
+  "last_error": null,
+  "gateway_version": "1.0.0",     // null: before 1.0.0, or see the state
+  "gateway_version_state": "ok"   // see "Versions" below; null: no gateway attached
 }
 ```
+
+### Versions
+
+Devices and gateways have a version and a state beside it, which compares the
+first two numbers with those of the host. See
+[Which versions fit together](../versioning.md#which-versions-fit-together).
+
+| State | Meaning |
+|---|---|
+| `ok` | made for this host |
+| `older` | made for an older host. The version is `null` before 1.0.0 |
+| `newer` | made for a newer host |
+| `unknown` | nothing reported yet, the version is `null` |
 
 ### Device row
 
@@ -196,7 +211,8 @@ Returned by `/api/devices` and inside the `master` blob. Source:
   "node_snr": 8,
   "host_rssi": -69,
   "host_snr": 7,
-  "version": 4,
+  "version": "1.0",            // first two numbers of the firmware release, or null
+  "version_state": "ok",       // see "Versions" above
   "last_seen_ts": 1714498220.13,
   "last_ack": null,
   "online": true
@@ -1170,7 +1186,9 @@ The attached gateways and whether they fit their network.
       "conflict_fields": ["freq_hz"], // where the two differ
       "migration_pending": false,
       "last_evaluated_ts": 1754000000.0,
-      "token": "..."                  // for resolve
+      "token": "...",                 // for resolve
+      "version": "1.0.0",             // release of the gateway, or null
+      "version_state": "ok"           // see "Versions"; null for an Ethernet network
     }
   ]
 }

@@ -250,7 +250,7 @@ paths are inside the matching component repository (e.g.
 | `RaceLink_RH_Plugin/custom_plugins/racelink_rh_plugin/plugin/bootstrap.py` | `docs/RaceLink_RH_Plugin/README.md` §"Architecture" |
 | `RaceLink_RH_Plugin/.github/workflows/offline-release.yaml` | `docs/RaceLink_RH_Plugin/release-playbook.md`; `docs/RaceLink_RH_Plugin/README.md` §"Release Process" |
 | `RaceLink_RH_Plugin/build/deps.json` | `docs/RaceLink_RH_Plugin/README.md` §"Version Mapping" |
-| **The wire format itself** (any opcode/flag/struct change) | `racelink_proto.h` with the same content in all three repositories, `docs/reference/wire-protocol.md`, `docs/RaceLink_Host/developer-guide.md` §"Adding a new wire opcode" if process; `docs/versioning.md` if `PROTO_VER_MAJOR/MINOR` bumped |
+| **The wire format itself** (any opcode/flag/struct change) | `racelink_proto.h` with the same content in all three repositories, `docs/reference/wire-protocol.md`, `docs/RaceLink_Host/developer-guide.md` §"Adding a new wire opcode" if process; `docs/versioning.md` §"When to bump what" for the next version |
 
 ---
 
@@ -265,7 +265,7 @@ authoritative file followed by supporting code.
 | `docs/index.md` | (overview only — no specific backing code) |
 | `docs/glossary.md` | `RaceLink_Host/racelink_proto.h` (wire terms); `RaceLink_Host/racelink/services/*.py` (host-runtime terms); `RaceLink_WLED/build_profiles/` (build-profile terms) |
 | `docs/contributing.md` | `RaceLink_Host/tests/test_*.py` (smoke-test gates); `RaceLink_Host/racelink/domain/flags.py` (flags-byte builder); `RaceLink_Host/racelink/services/control_service.py` (boolean send contract) |
-| `docs/versioning.md` | `RaceLink_Host/racelink/_version.py`; `RaceLink_Host/racelink_proto.h` (`PROTO_VER_*`); `RaceLink_RH_Plugin/build/deps.json`; each repo's `.github/workflows/release.yml` |
+| `docs/versioning.md` | `RaceLink_Host/racelink/_version.py`; `RaceLink_Host/racelink/domain/release.py`; `racelink_version.h` of the gateway and of RaceLink_WLED; `RaceLink_RH_Plugin/build/deps.json`; each repo's `.github/workflows/release.yml` |
 | `docs/changelog.md` | each repo's GitHub releases page (manually curated mirror) |
 | `docs/troubleshooting.md` | (aggregator — no single backing file) |
 | `docs/licenses.md` | each repo's `LICENSE` file |

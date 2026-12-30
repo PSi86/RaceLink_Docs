@@ -318,7 +318,7 @@ once:
 `0x01`) is the only flag bit currently defined. Bit 1 is reserved
 for a future "per-group selector" extension.
 
-The `brightness` byte has no effect on nodes with protocol version 2.2 or
+The `brightness` byte has no effect on nodes with RaceLink_WLED 1.0.0 or
 newer; see [`P_Sync`](wire-protocol.md#p_sync-fire-armed-effects-opc_sync-4-b-fixed).
 
 ### Why the split?

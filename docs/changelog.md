@@ -21,6 +21,7 @@ plugin, the gateway and the node firmware. Before, each counted on its own; the
 last versions of that time are host 0.1.9, plugin 0.2.19, gateway 0.1.10 and node
 0.1.14. From now on parts with the same first two numbers are made for each other,
 see [Which versions fit together](versioning.md#which-versions-fit-together).
+The page compares them for you and marks devices and gateways that do not fit.
 
 Update the host and the RotorHazard plugin together, then the gateways, then
 the nodes. An older plugin offers free group numbers as a group named
@@ -46,6 +47,10 @@ with the new host. What needs new firmware on a device says so.
   [Web API](reference/web-api.md#post-apionboardingrepair).
 - **Programs that upload a `cfg.json`** through `POST /api/fw/start` get an
   error if it is not from a RaceLink node, or from another type of board.
+
+- **Programs that read `version` of a device** in the Web API get a text such as
+  `"1.0"` or `null`. It was a number that never changed. See
+  [Versions](reference/web-api.md#versions).
 
 ### Added
 
@@ -89,6 +94,11 @@ with the new host. What needs new firmware on a device says so.
 
 **Devices and groups**
 
+- **The page shows which firmware is on a device,** and marks devices and
+  gateways that are not made for this host. The column *FW* showed 2 for every
+  device until now. Firmware before 1.0.0 is shown as *before 1.0*. A node also
+  names its version on its WLED info page. See
+  [Firmware versions](RaceLink_Host/webui-overview.md#firmware-versions).
 - **RotorHazard settings follow their group** when it gets another number: the
   event actions, the quickset, the group for discovered devices and the
   start/finish tint. If the group was deleted they send nothing and say so.
@@ -359,9 +369,13 @@ with the new host. What needs new firmware on a device says so.
   [page about the events](reference/sse-channels.md) are complete now.
 
 ### Wire protocol
-The protocol version is 2.2 (`PROTO_VER_MINOR` 2). The number is not sent over
-the air and has no effect on compatibility.
+The protocol has no version of its own any more (`PROTO_VER_MAJOR`,
+`PROTO_VER_MINOR`). Nothing compared it. The first two numbers of the releases
+take its place.
 
+- **A node reports its release** in the byte `fw` of `IDENTIFY_REPLY`, which was
+  2 until now. **A gateway reports it** in `EV_STATE_REPORT`. Older hosts work
+  with both, and show the number of a node as it comes, 32 for 1.0.
 - **New packets** `OPC_SEAT_COLORS` (`0x0F`), `OPC_TRACK_FX` (`0x10`) and
   `OPC_FADE` (`0x11`), and two new flags in the flags byte. Nodes with older
   firmware ignore them, gateways with older firmware do not pass them on.
@@ -1757,7 +1771,7 @@ No code or wire-protocol changes.
 * <on-disk shape change, public-API rename, …>
 
 ### Wire protocol
-<unchanged / additive / `PROTO_VER_MAJOR/MINOR` bump>
+<unchanged / additive / older parts cannot follow>
 ```
 
 Engineering trail (commit SHAs, test counts, internal renames,
@@ -1775,12 +1789,5 @@ GitHub releases per repository:
 * https://github.com/PSi86/RaceLink_WLED/releases
 * https://github.com/PSi86/RaceLink_RH-plugin/releases
 
-The wire-protocol version pair lives in `racelink_proto.h`:
-
-```c
-#define PROTO_VER_MAJOR 2
-#define PROTO_VER_MINOR 2
-```
-
-A copy that differs from the host repository fails
+The wire format is defined in `racelink_proto.h`. A copy that differs from the host repository fails
 `tests/test_proto_header_drift.py` there.

@@ -181,6 +181,23 @@ the host asks all known devices, so it goes away for those in range.
   device knows which effect the preset has.
 * If a device has missed a message, its status shows what it really does.
 
+### Firmware versions
+
+The column **FW** shows the first two numbers of the firmware release, as the
+device reported them. They have to be the same as those of the host. A device
+that does not fit is marked:
+
+| Text | Meaning |
+|---|---|
+| `before 1.0` | Firmware from before 1.0.0. [Update it](firmware-updates.md) |
+| `1.0, older` | Made for an older host. Update the firmware |
+| `1.2, newer` | Made for a newer host. Update the host, with RotorHazard the RaceLink plugin |
+| `—` | The device has not reported yet |
+
+A marked device goes on working as far as it can; some functions may not. The
+same is shown for a gateway: in its badge if it does not fit, otherwise in the
+tooltip of the badge and in the Network Manager under *Gateway binding*.
+
 ### Low-battery banner
 
 ![Low-battery warning banner above the device table](../assets/screenshots/banner_low_battery.png)
