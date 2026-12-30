@@ -14,7 +14,7 @@ release is grouped into **Added** / **Changed** / **Fixed** /
 > in the maintainer-internal engineering ledger and never reaches
 > this file.
 
-## Unreleased — RaceLink 1.0.0: races first, a new search, and groups that keep their numbers
+## 2026-12-30 — RaceLink 1.0.0: races first, a new search, and groups that keep their numbers
 
 **All parts have the same version now: 1.0.0** for the host, the RotorHazard
 plugin, the gateway and the node firmware. Before, each counted on its own; the
@@ -47,7 +47,6 @@ with the new host. What needs new firmware on a device says so.
   [Web API](reference/web-api.md#post-apionboardingrepair).
 - **Programs that upload a `cfg.json`** through `POST /api/fw/start` get an
   error if it is not from a RaceLink node, or from another type of board.
-
 - **Programs that read `version` of a device** in the Web API get a text such as
   `"1.0"` or `null`. It was a number that never changed. See
   [Versions](reference/web-api.md#versions).
