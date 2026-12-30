@@ -307,6 +307,12 @@ with the new host. What needs new firmware on a device says so.
 - **A node reports its battery voltage right after its start,** not 0 V for the
   first ten seconds. Needs new firmware on the node.
 
+**RotorHazard plugin**
+
+- **The plugin loads with Python 3.10 and 3.11,** which Raspberry Pi OS
+  *Bookworm* has. It needed Python 3.12; on anything older RotorHazard left it
+  out and only wrote `invalid syntax` to its log.
+
 **Documentation**
 
 - **The page about the [scene file](reference/scene-format.md)** named fields

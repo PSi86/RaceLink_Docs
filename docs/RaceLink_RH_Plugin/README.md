@@ -61,6 +61,17 @@ uv sync
 uv run pre-commit install
 ```
 
+### Run the tests
+
+The plugin has to run with every Python that RotorHazard runs with, from 3.10 on. Run the tests with the oldest one too:
+
+```bash
+uv run pytest
+uv run --isolated --python 3.10 pytest
+```
+
+If a folder `RaceLink_Host` lies beside this repository, the integration tests use it instead of the pinned host.
+
 ### Run pre-commit checks
 
 This repository uses the [pre-commit][pre-commit] framework. You can run all configured checks manually with:

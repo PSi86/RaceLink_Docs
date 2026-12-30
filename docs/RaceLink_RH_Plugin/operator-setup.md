@@ -20,6 +20,17 @@ the start/finish gate in the colour of each pilot who arrives there.
 
 ---
 
+## What you need
+
+* RotorHazard 4.4.0 or newer.
+* Python 3.10 or newer, as RotorHazard itself. Plugin v0.2.19 and older need
+  Python 3.12 or newer. Raspberry Pi OS *Bookworm* has 3.11.
+
+If RaceLink does not appear in RotorHazard, look for `racelink_rh_plugin` in
+RotorHazard's log. A line with `not loaded` names the reason.
+
+---
+
 ## Architecture in one paragraph
 
 RotorHazard hosts the plugin process. The plugin loads the

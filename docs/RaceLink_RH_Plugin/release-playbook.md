@@ -26,6 +26,7 @@ This playbook is the shortest path for maintainers to publish a new `RaceLink_RH
    validate online metadata sync
    run the manifest dependency spike
    run RHFest
+   run the tests with Python 3.10 and the resolved host
    bump the plugin version
    validate that `manifest.json` and the release tag match
    commit the release metadata
@@ -45,4 +46,5 @@ This playbook is the shortest path for maintainers to publish a new `RaceLink_RH
 
 - If metadata sync fails, run `py scripts/sync_racelink_host_dependency.py` locally and commit the result.
 - If the host wheel download fails, verify the selected or latest `RaceLink_Host` release tag and wheel filename.
+- If the tests fail with `'RaceLink_Host' object has no attribute`, the resolved host is too old for this plugin. Publish the host first.
 - If RHFest fails, inspect `custom_plugins/racelink_rh_plugin/manifest.json` and the dependency-format rules in `docs/manifest-dependency-format.md`.
