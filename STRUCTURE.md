@@ -154,6 +154,7 @@ paths are inside the matching component repository (e.g.
 | `RaceLink_Host/racelink/transport/{gateway_serial,framing}.py` | `docs/RaceLink_Host/architecture.md` §"Transport Interface" + §"Threading Model" if locks/condition variables change; `docs/reference/wire-protocol.md` §"USB framing" / §"Host ↔ Gateway flow control" |
 | `RaceLink_Host/racelink/transport/gateway_events.py` | `docs/reference/wire-protocol.md` §"USB-signal frames" + the reason codes of `EV_RF_CHANGED` / `EV_TX_REJECTED` |
 | `RaceLink_Host/racelink/transport/send_retry.py` | `docs/reference/wire-protocol.md` §"Host ↔ Gateway flow control" |
+| `RaceLink_Host/racelink/transport/port_usage.py` | `docs/RaceLink_Host/architecture.md` §"enumerate_all boot path"; `docs/troubleshooting.md` §"A RotorHazard receiver and a gateway on the same computer" |
 | `RaceLink_Host/racelink/transport/off_channel.py` | `docs/RaceLink_Host/architecture.md` §"A gateway away from its network"; `docs/RaceLink_Host/multi-network.md` §"Channel Scan" |
 | `RaceLink_Host/racelink/transport/ethernet_transport.py`, `racelink/services/eth_autosync_service.py`, `RaceLink_WLED/racelink_transport_eth.h` / `racelink_w5500_udp.h` | `docs/RaceLink_Host/ethernet-networks.md` |
 | `RaceLink_Host/racelink/domain/race.py`, `racelink/web/race_rules.py` (what is refused while a race runs) | `docs/RaceLink_RH_Plugin/operator-setup.md` §"What waits until the race has been stopped"; `docs/reference/web-api.md` §"Routes that wait for the end of a race"; `docs/RaceLink_Host/architecture.md` §"A race comes first" |

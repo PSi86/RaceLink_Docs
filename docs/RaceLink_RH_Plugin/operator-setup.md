@@ -599,13 +599,15 @@ the event sequence misfires, the manual retry forces another
 
 ### `PORT_BUSY` on plugin start
 
-Another process owns the dongle. Most commonly:
+Something else owns the dongle. Most commonly:
 
 * `racelink-standalone` left running from a previous test session.
 * A Hot-Reload during plugin development that didn't fire
   `Evt.SHUTDOWN`. The `atexit` hook should catch this — but if a
   crash occurred before atexit ran, the kernel may briefly hold
   the lock. Wait 30 s, **Retry connection**.
+* `rl_comms_port` names a port on which RotorHazard has a receiver. The
+  log line then ends with "for example as a RotorHazard receiver".
 
 ### Quickset shows stale dropdowns
 

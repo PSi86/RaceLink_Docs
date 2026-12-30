@@ -58,6 +58,18 @@ Only one process can own the USB-LoRa dongle at a time
 against the same dongle, the second one fails with `PORT_BUSY`.
 → [`RaceLink_Host/architecture.md`](RaceLink_Host/architecture.md) §"Gateway Ownership".
 
+### A RotorHazard receiver and a gateway on the same computer
+
+USB receivers such as an ESP32-C5 can be plugged in beside the gateways.
+The host leaves every port alone that RotorHazard has open.
+Host 1.0.0 and older write into it when they search for a gateway: at
+every start, and every five seconds while a known gateway is missing.
+
+In RotorHazard, choose the receiver by its name under
+`/dev/serial/by-id/`, not as `/dev/ttyACM0`. The numbers can change when
+the computer starts, and then RotorHazard looks for its receiver at a
+gateway. *List Ports* on the *Advanced Settings* page shows the names.
+
 ## Discovery / device list
 
 ### "No device answered"

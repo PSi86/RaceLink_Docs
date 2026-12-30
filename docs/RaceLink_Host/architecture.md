@@ -478,6 +478,19 @@ string):
   transports bind to their networks the same way the unpinned
   path does; gateways not in the pin set are ignored.
 
+**A port that something else has open is never probed.** Before it
+opens a port, the search asks `transport/port_usage.py` who has it open:
+the own process (as a plugin the host runs inside RotorHazard), or any
+other process of the same user. USB identification cannot tell a
+RotorHazard receiver from a gateway, because an ESP32-C5 and some
+gateways have the same one, and an exclusive lock does not keep out a
+program that never asks for one. Skipped ports are logged once. A single
+pinned port that is in use is refused with `PORT_BUSY`.
+
+The check reads `/proc`, so it works on Linux. On Windows a port can be
+opened only once anyway. Ports of programs that run as another user
+cannot be recognised, unless the host runs as root.
+
 `_attach_transport(transport)` is the per-transport
 orchestrator: `transport.start()`, append to `_transports`,
 run `_bind_transport_to_network`, install hooks per-id, then
